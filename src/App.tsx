@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import Lenis from "lenis";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { Header } from "@/components/Header";
+import { BackgroundAudioControl } from "@/components/BackgroundAudioControl";
 import { HeroSection } from "@/components/HeroSection";
 import { ProblemSection } from "@/components/ProblemSection";
 import { StorySection } from "@/components/StorySection";
@@ -117,6 +118,7 @@ function CivicVoicePage() {
       )}
 
       <Header onOpenComingSoon={setComingSoon} />
+      <BackgroundAudioControl />
 
       <main id="main-content" tabIndex={-1} className="relative z-10 outline-none">
         <HeroSection
