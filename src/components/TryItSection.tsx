@@ -355,7 +355,7 @@ export function TryItSection({
                 <span>
                   {result.hasMatch
                     ? `Matched to Dept. ${String(result.department.id).padStart(2, "0")}: ${result.department.name}`
-                    : "Start typing or pick a sample below to watch the routing ring respond."}
+                    : "Start typing or pick a sample below to trace the route."}
                 </span>
                 {complaintText.trim().length > 0 && (
                   <button
@@ -407,13 +407,14 @@ export function TryItSection({
             </form>
           </div>
 
-          {/* Right: Interactive 3D 40-department routing visualizer */}
-          <div className="col-span-4 md:col-start-2 md:col-span-10 lg:col-start-8 lg:col-span-4">
+          {/* Right: Open 3D Sheet-to-Dome routing sculpture */}
+          <div className="col-span-4 md:col-start-2 md:col-span-10 lg:col-start-8 lg:col-span-5">
             <TryItVisualizer
               activeDeptId={result.department.id}
               activeDeptName={result.department.name}
               urgency={result.urgency}
               expectedTime={result.expectedTime}
+              complaintText={complaintText}
               hasMatch={result.hasMatch}
               pulseKey={pulseKey}
               isDark={theme === "dark"}

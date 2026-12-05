@@ -1,406 +1,629 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { sampleDomePoints } from "./domeGeometry";
 
-interface TryItRingCanvasProps {
+interface TryItSceneProps {
   activeDeptId: number;
+  activeDeptName: string;
+  urgency: "Critical" | "High" | "Medium" | "Low";
+  complaintText: string;
+  hasMatch: boolean;
   pulseKey: number;
   isDark: boolean;
   isVisible: boolean;
-  pointerOffset: { x: number; y: number; active: boolean };
+  pointerOffset: { x: number; y: number; active: boolean; dragging: boolean };
 }
 
-const NODE_COUNT = 40;
-const ORBIT_PARTICLES = 1200;
-const RING_RADIUS = 1.95;
+const CARD_W = 1.44;
+const CARD_H = 1.96;
+const DOME_POINTS = 2600;
+const SPLINE_BEADS = 28;
+const FLOOR_DOTS = 40;
 
-const NODE_VERTEX = /* glsl */ `
-  attribute float aSize;
-  varying float vAlpha;
-
-  void main() {
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = clamp(aSize * (105.0 / -mvPos.z), 2.5, 10.5);
-    vAlpha = clamp(0.45 + (-mvPos.z * 0.04), 0.28, 0.95);
-  }
-`;
-
-const NODE_FRAGMENT = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  varying float vAlpha;
-
-  void main() {
-    float dist = length(gl_PointCoord - vec2(0.5));
-    if (dist > 0.5) discard;
-    float edge = smoothstep(0.5, 0.34, dist);
-    gl_FragColor = vec4(uColor, edge * uOpacity * vAlpha);
-  }
-`;
-
-const CLOUD_VERTEX = /* glsl */ `
+const DOME_VERTEX = /* glsl */ `
+  attribute float aAccent;
+  attribute float aSeed;
   uniform float uTime;
+  uniform float uMatched;
   uniform float uPulse;
-  uniform vec3 uTarget;
+  uniform float uPixelRatio;
 
-  attribute float aPhase;
-  attribute float aRadius;
-  attribute float aSpeed;
-
-  varying float vGlow;
+  varying float vAccent;
+  varying float vAlpha;
 
   void main() {
-    float angle = aPhase + uTime * aSpeed;
-    float r = aRadius + sin(uTime * 0.8 + aPhase * 3.0) * 0.08;
-    vec3 ringPos = vec3(
-      cos(angle) * r,
-      sin(aPhase * 5.0 + uTime * 0.6) * 0.14,
-      sin(angle) * r
-    );
+    vec3 p = position;
+    // Gentle architectural breath
+    float wave = sin(uTime * 1.1 + aSeed * 6.2831 + p.y * 1.4) * 0.014;
+    p.x += wave * (0.35 + uPulse * 0.8);
+    p.z += cos(uTime * 0.9 + aSeed * 6.2831) * 0.012;
 
-    // Subtly stream a subset toward the active department node on pulse
-    float affinity = smoothstep(0.65, 1.0, sin(aPhase * 2.0 + 0.5));
-    float pull = (0.14 + uPulse * 0.36) * affinity;
-    vec3 finalPos = mix(ringPos, uTarget + vec3(cos(aPhase * 9.0), sin(aPhase * 7.0), sin(aPhase * 5.0)) * 0.18, pull);
-
-    vec4 mvPos = modelViewMatrix * vec4(finalPos, 1.0);
+    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = clamp((1.6 + uPulse * 1.1) * (95.0 / -mvPos.z), 1.2, 4.8);
-    vGlow = pull;
+
+    float pt = (aAccent > 0.5 ? 2.4 : 1.75) + uPulse * 0.65;
+    gl_PointSize = clamp(pt * uPixelRatio * (5.2 / max(1.5, -mvPos.z)), 1.5, 5.2);
+    vAccent = aAccent * mix(0.35, 1.0, uMatched);
+    vAlpha = mix(0.46, 0.88, aAccent * uMatched + 0.35);
   }
 `;
 
-const CLOUD_FRAGMENT = /* glsl */ `
-  uniform vec3 uBaseColor;
+const DOME_FRAGMENT = /* glsl */ `
+  uniform vec3 uInkColor;
   uniform vec3 uAccentColor;
-  varying float vGlow;
+  varying float vAccent;
+  varying float vAlpha;
 
   void main() {
     float dist = length(gl_PointCoord - vec2(0.5));
     if (dist > 0.5) discard;
-    float alpha = smoothstep(0.5, 0.32, dist) * mix(0.24, 0.85, vGlow);
-    vec3 col = mix(uBaseColor, uAccentColor, vGlow);
-    gl_FragColor = vec4(col, alpha);
+    float edge = smoothstep(0.5, 0.28, dist);
+    vec3 col = mix(uInkColor, uAccentColor, vAccent);
+    gl_FragColor = vec4(col, edge * vAlpha);
   }
 `;
 
-function getNodePosition(deptIndexZeroBased: number): THREE.Vector3 {
-  const theta = (deptIndexZeroBased / NODE_COUNT) * Math.PI * 2;
-  return new THREE.Vector3(
-    Math.cos(theta) * RING_RADIUS,
-    0,
-    Math.sin(theta) * RING_RADIUS,
-  );
+const BEAD_VERTEX = /* glsl */ `
+  attribute float aPhase;
+  uniform float uTime;
+  uniform float uSpeed;
+  uniform float uMatched;
+  uniform float uPulse;
+  uniform float uPixelRatio;
+  uniform vec3 uStart;
+  uniform vec3 uCtrl;
+  uniform vec3 uEnd;
+
+  varying float vStrength;
+
+  void main() {
+    float t = fract(aPhase + uTime * uSpeed);
+    float inv = 1.0 - t;
+    vec3 pos = inv * inv * uStart + 2.0 * inv * t * uCtrl + t * t * uEnd;
+
+    // Slight spiral sheen while travelling
+    float arcWeight = sin(t * 3.14159265);
+    pos.z += sin(aPhase * 12.56 + uTime * 2.0) * 0.035 * arcWeight;
+
+    vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+
+    float beadSize = mix(2.2, 4.4, arcWeight) + uPulse * 1.5;
+    gl_PointSize = clamp(beadSize * uPixelRatio * (5.5 / max(1.5, -mvPos.z)), 1.8, 9.0);
+    vStrength = arcWeight * mix(0.28, 1.0, uMatched + uPulse * 0.45);
+  }
+`;
+
+const BEAD_FRAGMENT = /* glsl */ `
+  uniform vec3 uIdleColor;
+  uniform vec3 uAccentColor;
+  uniform float uMatched;
+  varying float vStrength;
+
+  void main() {
+    if (vStrength < 0.02) discard;
+    float dist = length(gl_PointCoord - vec2(0.5));
+    if (dist > 0.5) discard;
+    float core = smoothstep(0.5, 0.14, dist);
+    vec3 col = mix(uIdleColor, uAccentColor, mix(0.18, 1.0, uMatched));
+    gl_FragColor = vec4(col, core * vStrength * 0.92);
+  }
+`;
+
+function drawMiniCardCanvas(
+  canvas: HTMLCanvasElement,
+  complaintText: string,
+  deptId: number,
+  hasMatch: boolean,
+  isDark: boolean,
+) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const ctx = canvas.getContext("2d")!;
+
+  const paperBg = isDark ? "#E6E5EE" : "#FFFDF9";
+  ctx.fillStyle = paperBg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle ambient gradient across card
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, "rgba(255,255,255,0.28)");
+  grad.addColorStop(1, "rgba(12,18,12,0.06)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  const pad = 42;
+  const contentW = w - pad * 2;
+
+  // Faint ruled lines
+  ctx.strokeStyle = "rgba(12, 18, 12, 0.06)";
+  ctx.lineWidth = 2;
+  for (let y = 160; y < h - 120; y += 52) {
+    ctx.beginPath();
+    ctx.moveTo(pad, y);
+    ctx.lineTo(w - pad, y);
+    ctx.stroke();
+  }
+
+  // Top label
+  ctx.fillStyle = "rgba(12, 18, 12, 0.52)";
+  ctx.font = '600 18px "Inter Variable", system-ui, sans-serif';
+  ctx.textBaseline = "top";
+  ctx.fillText("COMPLAINT INPUT", pad, 44);
+
+  const tag = hasMatch
+    ? `DEPT ${String(deptId).padStart(2, "0")} / 40`
+    : "STANDBY";
+  ctx.fillStyle = hasMatch ? "#C20114" : "rgba(12, 18, 12, 0.42)";
+  const tw = ctx.measureText(tag).width;
+  ctx.fillText(tag, w - pad - tw, 44);
+
+  ctx.strokeStyle = "rgba(12, 18, 12, 0.14)";
+  ctx.beginPath();
+  ctx.moveTo(pad, 84);
+  ctx.lineTo(w - pad, 84);
+  ctx.stroke();
+
+  // Live typed text or clean placeholder wrapped onto ruled lines
+  const displayText = complaintText.trim()
+    ? complaintText.trim().slice(0, 140)
+    : "Type your problem in plain English to trace its civic route.";
+  ctx.fillStyle = complaintText.trim()
+    ? "#0C120C"
+    : "rgba(12, 18, 12, 0.36)";
+  ctx.font = '450 36px "Fraunces Variable", Georgia, serif';
+  ctx.textBaseline = "alphabetic";
+
+  const words = displayText.split(/\s+/);
+  let line = "";
+  let lineY = 152;
+  const maxLines = 6;
+  let lineCount = 0;
+
+  for (let i = 0; i < words.length; i++) {
+    const testLine = line ? `${line} ${words[i]}` : words[i];
+    if (ctx.measureText(testLine).width > contentW && line) {
+      ctx.fillText(line, pad, lineY);
+      line = words[i];
+      lineY += 52;
+      lineCount += 1;
+      if (lineCount >= maxLines - 1) {
+        if (i < words.length - 1) line += "...";
+        break;
+      }
+    } else {
+      line = testLine;
+    }
+  }
+  if (line && lineCount < maxLines) {
+    ctx.fillText(line, pad, lineY);
+  }
+
+  // Bottom hairline & indicator bar
+  ctx.strokeStyle = "rgba(12, 18, 12, 0.14)";
+  ctx.beginPath();
+  ctx.moveTo(pad, h - 78);
+  ctx.lineTo(w - pad, h - 78);
+  ctx.stroke();
+
+  ctx.fillStyle = hasMatch ? "#C20114" : "rgba(12, 18, 12, 0.16)";
+  ctx.fillRect(pad, h - 48, hasMatch ? contentW * 0.72 : contentW * 0.25, 5);
+
+  // Soft premultiplied-safe outer edge feather
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.fillStyle = "#000000";
+  ctx.beginPath();
+  ctx.roundRect(2, 2, w - 4, h - 4, 10);
+  ctx.fill();
+  ctx.restore();
 }
 
-function shortestAngleDiff(current: number, target: number): number {
-  let diff = (target - current) % (Math.PI * 2);
-  if (diff > Math.PI) diff -= Math.PI * 2;
-  if (diff < -Math.PI) diff += Math.PI * 2;
-  return diff;
-}
-
-function TryItScene({
+function SculptureScene({
   activeDeptId,
+  urgency,
+  complaintText,
+  hasMatch,
   pulseKey,
   isDark,
   pointerOffset,
-}: Omit<TryItRingCanvasProps, "isVisible">) {
-  const rootGroupRef = useRef<THREE.Group>(null);
-  const pulseMeshRef = useRef<THREE.Mesh>(null);
-  const activePointRef = useRef<THREE.Mesh>(null);
-  const pulseStartRef = useRef<number>(-10);
-  const lastPulseKeyRef = useRef<number>(pulseKey);
+}: Omit<TryItSceneProps, "isVisible" | "activeDeptName">) {
+  const stageGroupRef = useRef<THREE.Group>(null);
+  const cardGroupRef = useRef<THREE.Group>(null);
+  const domeGroupRef = useRef<THREE.Group>(null);
+  const domeMatRef = useRef<THREE.ShaderMaterial>(null);
+  const beadMatRef = useRef<THREE.ShaderMaterial>(null);
+  const floorDotsRef = useRef<THREE.InstancedMesh>(null);
+  const coreBeaconRef = useRef<THREE.Mesh>(null);
 
-  const clampedIndex = Math.max(0, Math.min(NODE_COUNT - 1, activeDeptId - 1));
-  const activeLocalPos = useMemo(
-    () => getNodePosition(clampedIndex),
-    [clampedIndex],
-  );
+  const pulseStartRef = useRef(-10);
+  const lastPulseKeyRef = useRef(pulseKey);
 
-  // Target rotation around Y so the active node faces toward front (+Z axis)
-  const targetYaw = useMemo(() => {
-    const theta = (clampedIndex / NODE_COUNT) * Math.PI * 2;
-    return Math.PI * 0.5 - theta;
-  }, [clampedIndex]);
+  // Pre-build live card canvas texture
+  const { cardCanvas, cardTexture } = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 696;
+    drawMiniCardCanvas(c, "", 3, false, isDark);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return { cardCanvas: c, cardTexture: tex };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Pre-build 40 node point cloud
-  const { nodesGeo, nodesMat, ringTrack, spokeObj, cloudGeo, cloudMat } =
-    useMemo(() => {
-      const nPos = new Float32Array(NODE_COUNT * 3);
-      const nSizes = new Float32Array(NODE_COUNT);
-      const trackPts: THREE.Vector3[] = [];
-
-      for (let i = 0; i < NODE_COUNT; i++) {
-        const p = getNodePosition(i);
-        nPos[i * 3] = p.x;
-        nPos[i * 3 + 1] = p.y;
-        nPos[i * 3 + 2] = p.z;
-        nSizes[i] = i % 5 === 0 ? 1.3 : 0.95;
-      }
-
-      const trackSegments = 120;
-      for (let i = 0; i < trackSegments; i++) {
-        const a = (i / trackSegments) * Math.PI * 2;
-        trackPts.push(
-          new THREE.Vector3(
-            Math.cos(a) * RING_RADIUS,
-            0,
-            Math.sin(a) * RING_RADIUS,
-          ),
-        );
-      }
-
-      const nGeo = new THREE.BufferGeometry();
-      nGeo.setAttribute("position", new THREE.BufferAttribute(nPos, 3));
-      nGeo.setAttribute("aSize", new THREE.BufferAttribute(nSizes, 1));
-
-      const nMat = new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        vertexShader: NODE_VERTEX,
-        fragmentShader: NODE_FRAGMENT,
-        uniforms: {
-          uColor: { value: new THREE.Color("#565B5E") },
-          uOpacity: { value: 0.72 },
-        },
-      });
-
-      const tGeo = new THREE.BufferGeometry().setFromPoints(trackPts);
-      const tMat = new THREE.LineBasicMaterial({
-        color: "#565B5E",
-        transparent: true,
-        opacity: 0.22,
-      });
-      const rTrack = new THREE.LineLoop(tGeo, tMat);
-
-      // Spoke line from origin to active node (updated per dept change)
-      const sGeo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(RING_RADIUS, 0, 0),
-      ]);
-      const sMat = new THREE.LineBasicMaterial({
-        color: "#C20114",
-        transparent: true,
-        opacity: 0.72,
-      });
-      const sLine = new THREE.Line(sGeo, sMat);
-
-      // Orbital particles
-      const cPos = new Float32Array(ORBIT_PARTICLES * 3);
-      const cPhase = new Float32Array(ORBIT_PARTICLES);
-      const cRadius = new Float32Array(ORBIT_PARTICLES);
-      const cSpeed = new Float32Array(ORBIT_PARTICLES);
-
-      for (let i = 0; i < ORBIT_PARTICLES; i++) {
-        // Deterministic pseudo-random distribution without Math.random in render
-        const s1 = Math.sin(i * 12.9898) * 43758.5453;
-        const s2 = Math.sin(i * 78.233) * 24634.6345;
-        const r1 = s1 - Math.floor(s1);
-        const r2 = s2 - Math.floor(s2);
-        const theta = r1 * Math.PI * 2;
-        const rad = 0.55 + r2 * (RING_RADIUS - 0.58);
-        cPhase[i] = theta;
-        cRadius[i] = rad;
-        cSpeed[i] = (0.08 + r2 * 0.14) * (i % 2 === 0 ? 1 : -1);
-        cPos[i * 3] = Math.cos(theta) * rad;
-        cPos[i * 3 + 1] = 0;
-        cPos[i * 3 + 2] = Math.sin(theta) * rad;
-      }
-
-      const cGeo = new THREE.BufferGeometry();
-      cGeo.setAttribute("position", new THREE.BufferAttribute(cPos, 3));
-      cGeo.setAttribute("aPhase", new THREE.BufferAttribute(cPhase, 1));
-      cGeo.setAttribute("aRadius", new THREE.BufferAttribute(cRadius, 1));
-      cGeo.setAttribute("aSpeed", new THREE.BufferAttribute(cSpeed, 1));
-
-      const cMat = new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        vertexShader: CLOUD_VERTEX,
-        fragmentShader: CLOUD_FRAGMENT,
-        uniforms: {
-          uTime: { value: 0 },
-          uPulse: { value: 0 },
-          uTarget: { value: new THREE.Vector3(RING_RADIUS, 0, 0) },
-          uBaseColor: { value: new THREE.Color("#565B5E") },
-          uAccentColor: { value: new THREE.Color("#C20114") },
-        },
-      });
-
-      return {
-        nodesGeo: nGeo,
-        nodesMat: nMat,
-        ringTrack: rTrack,
-        spokeObj: sLine,
-        cloudGeo: cGeo,
-        cloudMat: cMat,
-      };
-    }, []);
-
-  // Update theme colors and spoke geometry when props change
+  // Re-paint mini complaint card live whenever user types, picks chip, or toggles theme
   useEffect(() => {
-    const baseHex = isDark ? "#9BA3A6" : "#565B5E";
+    drawMiniCardCanvas(cardCanvas, complaintText, activeDeptId, hasMatch, isDark);
+    cardTexture.needsUpdate = true;
+  }, [cardCanvas, cardTexture, complaintText, activeDeptId, hasMatch, isDark]);
+
+  // Pre-build miniature Dome geometry, trajectory spline tube, and floor 40-node arc
+  const {
+    domeGeo,
+    domeUniforms,
+    splineLine,
+    beadGeo,
+    beadUniforms,
+    floorArcLine,
+  } = useMemo(() => {
+    const sample = sampleDomePoints(DOME_POINTS);
+    const seeds = new Float32Array(DOME_POINTS);
+    for (let i = 0; i < DOME_POINTS; i++) {
+      seeds[i] = ((Math.sin(i * 19.37) * 43758.54) % 1 + 1) % 1;
+    }
+
+    const dGeo = new THREE.BufferGeometry();
+    dGeo.setAttribute("position", new THREE.BufferAttribute(sample.positions, 3));
+    dGeo.setAttribute("aAccent", new THREE.BufferAttribute(sample.isAccent, 1));
+    dGeo.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1));
+
+    const dUni = {
+      uTime: { value: 0 },
+      uMatched: { value: 0 },
+      uPulse: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.75) },
+      uInkColor: { value: new THREE.Color(isDark ? "#ECEBF3" : "#0C120C") },
+      uAccentColor: { value: new THREE.Color(isDark ? "#FF4D5A" : "#C20114") },
+    };
+
+    const start = new THREE.Vector3(-0.42, 0.14, 0.56);
+    const ctrl = new THREE.Vector3(0.18, 1.15, 0.72);
+    const end = new THREE.Vector3(1.12, -0.05, -0.02);
+
+    const curve = new THREE.QuadraticBezierCurve3(start, ctrl, end);
+    const sPts = curve.getPoints(64);
+    const sGeo = new THREE.BufferGeometry().setFromPoints(sPts);
+    const sMat = new THREE.LineBasicMaterial({
+      color: isDark ? "#9BA3A6" : "#565B5E",
+      transparent: true,
+      opacity: 0.35,
+    });
+    const sLine = new THREE.Line(sGeo, sMat);
+
+    // Beads gliding along spline
+    const bPos = new Float32Array(SPLINE_BEADS * 3);
+    const bPhase = new Float32Array(SPLINE_BEADS);
+    for (let i = 0; i < SPLINE_BEADS; i++) {
+      bPhase[i] = i / SPLINE_BEADS;
+    }
+    const bGeo = new THREE.BufferGeometry();
+    bGeo.setAttribute("position", new THREE.BufferAttribute(bPos, 3));
+    bGeo.setAttribute("aPhase", new THREE.BufferAttribute(bPhase, 1));
+
+    const bUni = {
+      uTime: { value: 0 },
+      uSpeed: { value: 0.32 },
+      uMatched: { value: 0 },
+      uPulse: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.75) },
+      uStart: { value: start },
+      uCtrl: { value: ctrl },
+      uEnd: { value: end },
+      uIdleColor: { value: new THREE.Color(isDark ? "#9BA3A6" : "#565B5E") },
+      uAccentColor: { value: new THREE.Color(isDark ? "#FF4D5A" : "#C20114") },
+    };
+
+    // Subtle 40-tick architectural floor semi-arc linking card base & dome plinth
+    const floorPts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 48; i++) {
+      const a = Math.PI * 1.12 - (i / 48) * Math.PI * 1.24;
+      floorPts.push(new THREE.Vector3(Math.cos(a) * 1.68, -1.25, Math.sin(a) * 0.55));
+    }
+    const fGeo = new THREE.BufferGeometry().setFromPoints(floorPts);
+    const fMat = new THREE.LineBasicMaterial({
+      color: isDark ? "#9BA3A6" : "#565B5E",
+      transparent: true,
+      opacity: 0.22,
+    });
+    const fLine = new THREE.Line(fGeo, fMat);
+
+    return {
+      domeGeo: dGeo,
+      domeUniforms: dUni,
+      splineLine: sLine,
+      beadGeo: bGeo,
+      beadUniforms: bUni,
+      floorArcLine: fLine,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Update theme / urgency colors dynamically
+  useEffect(() => {
+    const inkHex = isDark ? "#ECEBF3" : "#0C120C";
+    const mutedHex = isDark ? "#9BA3A6" : "#565B5E";
     const accentHex = isDark ? "#FF4D5A" : "#C20114";
 
-    nodesMat.uniforms.uColor.value.set(baseHex);
-    (ringTrack.material as THREE.LineBasicMaterial).color.set(baseHex);
-    (spokeObj.material as THREE.LineBasicMaterial).color.set(accentHex);
+    if (domeMatRef.current) {
+      domeMatRef.current.uniforms.uInkColor.value.set(inkHex);
+      domeMatRef.current.uniforms.uAccentColor.value.set(accentHex);
+    }
+    if (beadMatRef.current) {
+      beadMatRef.current.uniforms.uIdleColor.value.set(mutedHex);
+      beadMatRef.current.uniforms.uAccentColor.value.set(accentHex);
+    }
+    const sMat = splineLine.material as THREE.LineBasicMaterial;
+    sMat.color.set(hasMatch ? accentHex : mutedHex);
+    sMat.opacity = hasMatch ? 0.55 : 0.28;
+    (floorArcLine.material as THREE.LineBasicMaterial).color.set(mutedHex);
+  }, [isDark, hasMatch, splineLine, floorArcLine]);
 
-    cloudMat.uniforms.uBaseColor.value.set(baseHex);
-    cloudMat.uniforms.uAccentColor.value.set(accentHex);
-    cloudMat.uniforms.uTarget.value.copy(activeLocalPos);
+  // Populate 40 crisp floor nodes along subtle calibration arc
+  useEffect(() => {
+    const mesh = floorDotsRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const colMuted = new THREE.Color(isDark ? "#9BA3A6" : "#565B5E");
+    const colAccent = new THREE.Color(isDark ? "#FF4D5A" : "#C20114");
 
-    spokeObj.geometry.setFromPoints([
-      new THREE.Vector3(0, 0, 0),
-      activeLocalPos,
-    ]);
-  }, [isDark, activeLocalPos, nodesMat, ringTrack, spokeObj, cloudMat]);
+    for (let i = 0; i < FLOOR_DOTS; i++) {
+      const ratio = i / (FLOOR_DOTS - 1);
+      const a = Math.PI * 1.12 - ratio * Math.PI * 1.24;
+      dummy.position.set(Math.cos(a) * 1.68, -1.25, Math.sin(a) * 0.55);
+      const isSelected = hasMatch && i + 1 === activeDeptId;
+      dummy.scale.setScalar(isSelected ? 2.1 : i % 5 === 0 ? 1.1 : 0.72);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, isSelected ? colAccent : colMuted);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [activeDeptId, hasMatch, isDark]);
 
   useEffect(() => {
     return () => {
-      nodesGeo.dispose();
-      nodesMat.dispose();
-      ringTrack.geometry.dispose();
-      (ringTrack.material as THREE.Material).dispose();
-      spokeObj.geometry.dispose();
-      (spokeObj.material as THREE.Material).dispose();
-      cloudGeo.dispose();
-      cloudMat.dispose();
+      cardTexture.dispose();
+      domeGeo.dispose();
+      splineLine.geometry.dispose();
+      (splineLine.material as THREE.Material).dispose();
+      beadGeo.dispose();
+      floorArcLine.geometry.dispose();
+      (floorArcLine.material as THREE.Material).dispose();
     };
-  }, [nodesGeo, nodesMat, ringTrack, spokeObj, cloudGeo, cloudMat]);
+  }, [cardTexture, domeGeo, splineLine, beadGeo, floorArcLine]);
+
+  const speedTarget =
+    urgency === "Critical"
+      ? 0.78
+      : urgency === "High"
+        ? 0.58
+        : urgency === "Medium"
+          ? 0.42
+          : 0.28;
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
+    const damp = 1 - Math.exp(-6 * dt);
 
     if (lastPulseKeyRef.current !== pulseKey) {
       lastPulseKeyRef.current = pulseKey;
       pulseStartRef.current = t;
     }
-
-    const pulseElapsed = t - pulseStartRef.current;
-    const pulseStrength =
-      pulseElapsed >= 0 && pulseElapsed < 1.1
-        ? Math.sin((pulseElapsed / 1.1) * Math.PI)
+    const elapsed = t - pulseStartRef.current;
+    const pulse =
+      elapsed >= 0 && elapsed < 1.1
+        ? Math.sin((elapsed / 1.1) * Math.PI)
         : 0;
 
-    cloudMat.uniforms.uTime.value = t;
-    cloudMat.uniforms.uPulse.value = pulseStrength;
+    // Interactive orbit & localized gentle hover tilt
+    if (stageGroupRef.current) {
+      const targetRotY = pointerOffset.active
+        ? pointerOffset.x * (pointerOffset.dragging ? 0.55 : 0.22)
+        : Math.sin(t * 0.35) * 0.04;
+      const targetRotX = pointerOffset.active
+        ? pointerOffset.y * (pointerOffset.dragging ? 0.28 : 0.1)
+        : 0.02;
 
-    if (rootGroupRef.current) {
-      const hoverX = pointerOffset.active ? pointerOffset.y * 0.14 : 0;
-      const hoverZ = pointerOffset.active ? -pointerOffset.x * 0.12 : 0;
-      const baseTiltX = 0.56 + hoverX;
-
-      rootGroupRef.current.rotation.x = THREE.MathUtils.lerp(
-        rootGroupRef.current.rotation.x,
-        baseTiltX,
-        1 - Math.exp(-5 * dt),
+      stageGroupRef.current.rotation.y = THREE.MathUtils.lerp(
+        stageGroupRef.current.rotation.y,
+        targetRotY,
+        damp,
       );
-      rootGroupRef.current.rotation.z = THREE.MathUtils.lerp(
-        rootGroupRef.current.rotation.z,
-        hoverZ,
-        1 - Math.exp(-5 * dt),
+      stageGroupRef.current.rotation.x = THREE.MathUtils.lerp(
+        stageGroupRef.current.rotation.x,
+        targetRotX,
+        damp,
       );
-
-      // Orbit gently around the target yaw for tactile stillness without spinning endlessly
-      const idleDrift = Math.sin(t * 0.35) * 0.06;
-      const diffY = shortestAngleDiff(
-        rootGroupRef.current.rotation.y,
-        targetYaw + idleDrift,
-      );
-      rootGroupRef.current.rotation.y += diffY * (1 - Math.exp(-4.5 * dt));
     }
 
-    if (pulseMeshRef.current) {
-      pulseMeshRef.current.position.copy(activeLocalPos);
-      const idleBreath = 1 + Math.sin(t * 2.2) * 0.12;
-      const shock = 1 + pulseStrength * 1.45;
-      pulseMeshRef.current.scale.setScalar(idleBreath * shock);
-      const mat = pulseMeshRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = 0.55 - pulseStrength * 0.2 + Math.sin(t * 2.2) * 0.12;
+    // Gentle floating breath + pulse recoil on Citizen Card
+    if (cardGroupRef.current) {
+      const cardBreath = Math.sin(t * 1.15) * 0.028;
+      cardGroupRef.current.position.y = -0.22 + cardBreath;
+      const tiltBoost = pulse * 0.04;
+      cardGroupRef.current.rotation.y = 0.28 + tiltBoost;
     }
 
-    if (activePointRef.current) {
-      activePointRef.current.position.copy(activeLocalPos);
+    // Calm slow rotation on Civic Voice Dome proportional to selected dept
+    if (domeGroupRef.current) {
+      const deptYaw = ((activeDeptId - 1) / 40) * Math.PI * 0.35;
+      const idleSpin = Math.sin(t * 0.42) * 0.14;
+      domeGroupRef.current.rotation.y = THREE.MathUtils.lerp(
+        domeGroupRef.current.rotation.y,
+        -0.25 + deptYaw + idleSpin,
+        1 - Math.exp(-4 * dt),
+      );
+      domeGroupRef.current.position.y = 0.2 + Math.cos(t * 0.9) * 0.025;
+    }
+
+    if (domeMatRef.current) {
+      const u = domeMatRef.current.uniforms;
+      u.uTime.value = t;
+      u.uPulse.value = pulse;
+      u.uMatched.value = THREE.MathUtils.lerp(
+        u.uMatched.value,
+        hasMatch ? 1 : 0,
+        damp,
+      );
+    }
+
+    if (beadMatRef.current) {
+      const u = beadMatRef.current.uniforms;
+      u.uTime.value = t;
+      u.uPulse.value = pulse;
+      u.uMatched.value = THREE.MathUtils.lerp(
+        u.uMatched.value,
+        hasMatch ? 1 : 0,
+        damp,
+      );
+      u.uSpeed.value = THREE.MathUtils.lerp(
+        u.uSpeed.value,
+        hasMatch ? speedTarget : 0.16,
+        damp,
+      );
+    }
+
+    if (coreBeaconRef.current) {
+      const baseScale = hasMatch ? 1 + Math.sin(t * 3.0) * 0.14 + pulse * 0.45 : 0.6;
+      coreBeaconRef.current.scale.setScalar(baseScale);
+      const bMat = coreBeaconRef.current.material as THREE.MeshBasicMaterial;
+      bMat.opacity = hasMatch ? 0.85 : 0.22;
     }
   });
 
   const accentHex = isDark ? "#FF4D5A" : "#C20114";
-  const ringCoreColor = isDark ? "#ECEBF3" : "#0C120C";
+  const mutedHex = isDark ? "#9BA3A6" : "#565B5E";
 
   return (
-    <group ref={rootGroupRef} rotation={[0.56, targetYaw, 0]}>
-      <primitive object={ringTrack} />
-      <primitive object={spokeObj} />
+    <>
+      <ambientLight intensity={isDark ? 1.1 : 1.7} />
+      <directionalLight
+        position={[-3.5, 4.5, 5.0]}
+        intensity={isDark ? 1.55 : 1.95}
+        color={isDark ? "#F5F4FB" : "#FFFDF9"}
+      />
+      <directionalLight
+        position={[4.0, -1.5, 3.0]}
+        intensity={0.4}
+        color="#D7E6F0"
+      />
 
-      <points geometry={nodesGeo} material={nodesMat} />
-      <points geometry={cloudGeo} material={cloudMat} />
+      <group ref={stageGroupRef}>
+        {/* Left: Live Citizen Complaint Card */}
+        <group
+          ref={cardGroupRef}
+          position={[-1.02, -0.22, 0.42]}
+          rotation={[0.06, 0.28, -0.03]}
+        >
+          <mesh>
+            <planeGeometry args={[CARD_W, CARD_H]} />
+            <meshStandardMaterial
+              map={cardTexture}
+              roughness={0.86}
+              metalness={0}
+              transparent
+            />
+          </mesh>
+          {/* Thin crisp backing edge */}
+          <mesh position={[0, 0, -0.015]}>
+            <planeGeometry args={[CARD_W * 0.996, CARD_H * 0.996]} />
+            <meshStandardMaterial
+              color={isDark ? "#C4C3CE" : "#E5E1D8"}
+              roughness={0.94}
+              side={THREE.BackSide}
+            />
+          </mesh>
+        </group>
 
-      {/* Center origin reticle */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.14, 0.165, 32]} />
-        <meshBasicMaterial
-          color={ringCoreColor}
-          transparent
-          opacity={0.35}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
+        {/* Connecting Parabolic Spline + Glowing Routing Beads */}
+        <primitive object={splineLine} />
+        <points geometry={beadGeo}>
+          <shaderMaterial
+            ref={beadMatRef}
+            vertexShader={BEAD_VERTEX}
+            fragmentShader={BEAD_FRAGMENT}
+            uniforms={beadUniforms}
+            transparent
+            depthWrite={false}
+          />
+        </points>
 
-      {/* Active department core sphere */}
-      <mesh ref={activePointRef} position={activeLocalPos}>
-        <sphereGeometry args={[0.085, 16, 16]} />
-        <meshBasicMaterial color={accentHex} />
-      </mesh>
+        {/* Upper-Right: Architectural Civic Voice Dome Monument */}
+        <group ref={domeGroupRef} position={[1.05, 0.2, -0.22]} scale={0.56}>
+          <points geometry={domeGeo}>
+            <shaderMaterial
+              ref={domeMatRef}
+              vertexShader={DOME_VERTEX}
+              fragmentShader={DOME_FRAGMENT}
+              uniforms={domeUniforms}
+              transparent
+              depthWrite={false}
+            />
+          </points>
 
-      {/* Active department pulse halo */}
-      <mesh
-        ref={pulseMeshRef}
-        position={activeLocalPos}
-        rotation={[-Math.PI / 2, 0, 0]}
-      >
-        <ringGeometry args={[0.15, 0.19, 32]} />
-        <meshBasicMaterial
-          color={accentHex}
-          transparent
-          opacity={0.55}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-    </group>
+          {/* Subtle luminous target beacon inside badge position */}
+          <mesh ref={coreBeaconRef} position={[1.88, -0.92, 0.78]}>
+            <sphereGeometry args={[0.16, 16, 16]} />
+            <meshBasicMaterial
+              color={hasMatch ? accentHex : mutedHex}
+              transparent
+              opacity={0.6}
+            />
+          </mesh>
+        </group>
+
+        {/* Bottom Architectural Calibration Semi-Arc of 40 Nodes */}
+        <primitive object={floorArcLine} />
+        <instancedMesh ref={floorDotsRef} args={[undefined, undefined, FLOOR_DOTS]}>
+          <sphereGeometry args={[0.022, 10, 10]} />
+          <meshBasicMaterial />
+        </instancedMesh>
+      </group>
+    </>
   );
 }
 
-export function TryItRingCanvas({
-  activeDeptId,
-  pulseKey,
-  isDark,
-  isVisible,
-  pointerOffset,
-}: TryItRingCanvasProps) {
+export function TryItRingCanvas(props: TryItSceneProps) {
   return (
     <Canvas
-      dpr={[1, 1.5]}
-      frameloop={isVisible ? "always" : "never"}
-      camera={{ position: [0, 1.15, 5.1], fov: 36, near: 0.1, far: 30 }}
+      dpr={[1, 1.75]}
+      frameloop={props.isVisible ? "always" : "never"}
+      camera={{ position: [0, 0.12, 6.0], fov: 35, near: 0.1, far: 30 }}
       gl={{
         alpha: true,
         antialias: true,
         powerPreference: "high-performance",
+        toneMapping: THREE.ACESFilmicToneMapping,
       }}
-      onCreated={({ camera }) => {
-        camera.lookAt(0, -0.05, 0);
+      onCreated={({ gl, camera }) => {
+        gl.setClearColor(0x000000, 0);
+        camera.lookAt(0, 0, 0);
       }}
       className="h-full w-full pointer-events-none"
     >
-      <TryItScene
-        activeDeptId={activeDeptId}
-        pulseKey={pulseKey}
-        isDark={isDark}
-        pointerOffset={pointerOffset}
+      <SculptureScene
+        activeDeptId={props.activeDeptId}
+        urgency={props.urgency}
+        complaintText={props.complaintText}
+        hasMatch={props.hasMatch}
+        pulseKey={props.pulseKey}
+        isDark={props.isDark}
+        pointerOffset={props.pointerOffset}
       />
     </Canvas>
   );
