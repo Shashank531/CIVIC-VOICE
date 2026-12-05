@@ -1,7 +1,7 @@
 "use client";
 
 import { gsap } from "gsap";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface CrowdCanvasProps {
@@ -16,29 +16,26 @@ interface StageSize {
   height: number;
 }
 
-interface WalkBounds {
-  startX: number;
-  startY: number;
-  endX: number;
-}
-
 interface Peep {
   image: HTMLImageElement;
   rect: [number, number, number, number];
   width: number;
   height: number;
-  x: number;
-  y: number;
-  anchorY: number;
-  scaleX: number;
-  walk: gsap.core.Timeline | null;
-  setRect: (rect: [number, number, number, number]) => void;
-  render: (ctx: CanvasRenderingContext2D) => void;
+  centerX: number;
+  baseBottomY: number;
+  direction: 1 | -1;
+  speed: number;
+  depthScale: number;
+  layerAlpha: number;
+  phase: number;
+  strideFreq: number;
+  stepAmp: number;
+  swayAmp: number;
+  zOrder: number;
 }
 
 const randomRange = (min: number, max: number) =>
   min + Math.random() * (max - min);
-const randomIndex = (length: number) => Math.floor(Math.random() * length);
 
 export const CrowdCanvas = ({
   src,
@@ -47,6 +44,7 @@ export const CrowdCanvas = ({
   className,
 }: CrowdCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -61,229 +59,229 @@ export const CrowdCanvas = ({
     ).matches;
 
     const stage: StageSize = { width: 0, height: 0 };
-    const allPeeps: Peep[] = [];
-    const availablePeeps: Peep[] = [];
-    const crowd: Peep[] = [];
+    const allCells: Array<[number, number, number, number]> = [];
+    let crowd: Peep[] = [];
     let isVisible = false;
+    let isDocumentVisible = !document.hidden;
     let tickerAttached = false;
+    let lastStageW = 0;
 
-    const removeFromArray = <T,>(array: T[], i: number): T =>
-      array.splice(i, 1)[0];
-    const removeItemFromArray = <T,>(array: T[], item: T): void => {
-      const idx = array.indexOf(item);
-      if (idx !== -1) array.splice(idx, 1);
-    };
-    const removeRandomFromArray = <T,>(array: T[]): T =>
-      removeFromArray(array, randomIndex(array.length));
-
-    const resetPeep = ({
-      stage: s,
-      peep,
-    }: {
-      stage: StageSize;
-      peep: Peep;
-    }): WalkBounds => {
-      const direction = Math.random() > 0.5 ? 1 : -1;
+    const configurePeep = (
+      peep: Peep,
+      s: StageSize,
+      scatterAcrossWidth: boolean,
+    ): Peep => {
       const cellAspect = peep.rect[2] / Math.max(1, peep.rect[3]);
-      // Scale proportionally so every head stays well clear of canvas top while depth varies cleanly
-      const depthScale = randomRange(0.84, 1.0);
-      const maxDrawH = Math.max(140, Math.min(peep.rect[3] * 0.72, s.height * 0.84));
-      peep.height = maxDrawH * depthScale;
+
+      // Assign one of 3 restrained depth planes (back, mid, front)
+      const tier = Math.random();
+      const depthScale =
+        tier < 0.34
+          ? randomRange(0.79, 0.85)
+          : tier < 0.72
+            ? randomRange(0.87, 0.94)
+            : randomRange(0.95, 1.03);
+
+      const baseDrawH = Math.max(
+        136,
+        Math.min(peep.rect[3] * 0.74, s.height * 0.84),
+      );
+      peep.height = baseDrawH * depthScale;
       peep.width = peep.height * cellAspect;
+      peep.depthScale = depthScale;
 
-      // Ground torso margin + walk bounce cleanly flush with the bottom footer rule
-      const startY = s.height - peep.height * 0.92 + 6;
-      let startX: number;
-      let endX: number;
+      // Subtle parallax tone separation + natural depth staggering along bottom rule
+      peep.layerAlpha = depthScale < 0.86 ? 0.86 : depthScale < 0.95 ? 0.94 : 1.0;
+      const tierDrop = depthScale < 0.86 ? -6 : depthScale < 0.95 ? 2 : 9;
+      peep.baseBottomY = s.height + peep.height * 0.06 + tierDrop;
+      peep.zOrder = depthScale * 1000 + Math.random() * 4;
 
-      if (direction === 1) {
-        startX = -peep.width;
-        endX = s.width + peep.width;
-        peep.scaleX = 1;
+      peep.direction = Math.random() > 0.5 ? 1 : -1;
+      // Speed tracks depth naturally: farther citizens stroll slower than foreground walkers
+      const depthSpeedMul = depthScale < 0.86 ? 0.74 : depthScale < 0.95 ? 0.92 : 1.08;
+      peep.speed = randomRange(19, 36) * depthSpeedMul;
+
+      // Restrained natural stride mechanics locked cleanly to walk speed
+      peep.phase = randomRange(0, Math.PI * 2);
+      peep.strideFreq = randomRange(0.082, 0.106);
+      peep.stepAmp = randomRange(2.2, 4.4) * depthScale;
+      peep.swayAmp = randomRange(0.01, 0.022);
+
+      const edgeMargin = peep.width * 0.65 + 14;
+      if (scatterAcrossWidth) {
+        peep.centerX = randomRange(-edgeMargin, s.width + edgeMargin);
       } else {
-        startX = s.width + peep.width;
-        endX = 0;
-        peep.scaleX = -1;
+        peep.centerX =
+          peep.direction === 1 ? -edgeMargin : s.width + edgeMargin;
       }
 
-      peep.x = startX;
-      peep.y = startY;
-      peep.anchorY = startY + (1 - depthScale) * 20;
-
-      return { startX, startY, endX };
-    };
-
-    const normalWalk = ({
-      peep,
-      props,
-    }: {
-      peep: Peep;
-      props: WalkBounds;
-    }): gsap.core.Timeline => {
-      const { startY, endX } = props;
-      const xDuration = 10;
-      const yDuration = 0.25;
-
-      const tl = gsap.timeline({ paused: !isVisible || reducedMotion });
-      tl.timeScale(randomRange(0.5, 1.5));
-      tl.to(
-        peep,
-        {
-          duration: xDuration,
-          x: endX,
-          ease: "none",
-        },
-        0,
-      );
-      tl.to(
-        peep,
-        {
-          duration: yDuration,
-          repeat: Math.floor(xDuration / yDuration),
-          yoyo: true,
-          y: startY - 8,
-        },
-        0,
-      );
-
-      return tl;
-    };
-
-    const createPeep = ({
-      image,
-      rect,
-    }: {
-      image: HTMLImageElement;
-      rect: [number, number, number, number];
-    }): Peep => {
-      const peep: Peep = {
-        image,
-        rect,
-        width: rect[2],
-        height: rect[3],
-        x: 0,
-        y: 0,
-        anchorY: 0,
-        scaleX: 1,
-        walk: null,
-        setRect: (nextRect) => {
-          peep.rect = nextRect;
-          peep.width = nextRect[2];
-          peep.height = nextRect[3];
-        },
-        render: (context) => {
-          context.save();
-          context.translate(peep.x, peep.y);
-          context.scale(peep.scaleX, 1);
-          context.drawImage(
-            peep.image,
-            peep.rect[0],
-            peep.rect[1],
-            peep.rect[2],
-            peep.rect[3],
-            0,
-            0,
-            peep.width,
-            peep.height,
-          );
-          context.restore();
-        },
-      };
       return peep;
+    };
+
+    const spawnCrowd = (img: HTMLImageElement, s: StageSize) => {
+      // Scale active crowd count nicely by viewport width without overcrowding narrow screens
+      const targetCount =
+        s.width < 520 ? Math.min(allCells.length, 62) : allCells.length;
+
+      // Shuffle indices once cleanly so varied characters populate every depth plane
+      const shuffled = [...allCells];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+
+      crowd = shuffled.slice(0, targetCount).map((rect) => {
+        const peep: Peep = {
+          image: img,
+          rect,
+          width: rect[2],
+          height: rect[3],
+          centerX: 0,
+          baseBottomY: s.height,
+          direction: 1,
+          speed: 26,
+          depthScale: 1,
+          layerAlpha: 1,
+          phase: 0,
+          strideFreq: 0.09,
+          stepAmp: 3.2,
+          swayAmp: 0.016,
+          zOrder: 0,
+        };
+        return configurePeep(peep, s, true);
+      });
+
+      // Deterministic back-to-front painter's order prevents layer pops
+      crowd.sort((a, b) => a.zOrder - b.zOrder);
+    };
+
+    const drawCrowd = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      for (let i = 0; i < crowd.length; i++) {
+        const p = crowd[i];
+        // Smooth heel-toe vertical stride curve (no abrupt linear/triangle hop)
+        const liftY = reducedMotion
+          ? 0
+          : (0.5 - 0.5 * Math.cos(p.phase * 2)) * p.stepAmp;
+        const sway = reducedMotion ? 0 : Math.sin(p.phase) * p.swayAmp;
+
+        ctx.save();
+        ctx.globalAlpha = p.layerAlpha;
+        ctx.translate(p.centerX, p.baseBottomY - liftY);
+        ctx.rotate(sway * p.direction);
+        ctx.scale(p.direction, 1);
+        ctx.drawImage(
+          p.image,
+          p.rect[0],
+          p.rect[1],
+          p.rect[2],
+          p.rect[3],
+          -p.width * 0.5,
+          -p.height,
+          p.width,
+          p.height,
+        );
+        ctx.restore();
+      }
+
+      ctx.restore();
+    };
+
+    const tick = (_time: number, deltaMs: number) => {
+      // Cap dt cleanly so tab resume or background throttle never teleports walkers
+      const dt = Math.min(Math.max(deltaMs, 1), 42) / 1000;
+      const w = stage.width;
+
+      for (let i = 0; i < crowd.length; i++) {
+        const p = crowd[i];
+        const dx = p.speed * p.direction * dt;
+        p.centerX += dx;
+        p.phase += Math.abs(dx) * p.strideFreq;
+
+        const margin = p.width * 0.65 + 16;
+        if (p.direction === 1 && p.centerX > w + margin) {
+          p.centerX = -margin;
+          p.phase = randomRange(0, Math.PI * 2);
+        } else if (p.direction === -1 && p.centerX < -margin) {
+          p.centerX = w + margin;
+          p.phase = randomRange(0, Math.PI * 2);
+        }
+      }
+
+      drawCrowd();
+    };
+
+    const syncPlayback = () => {
+      const shouldRun = isVisible && isDocumentVisible && !reducedMotion;
+      if (shouldRun && !tickerAttached) {
+        gsap.ticker.add(tick);
+        tickerAttached = true;
+      } else if (!shouldRun && tickerAttached) {
+        gsap.ticker.remove(tick);
+        tickerAttached = false;
+      }
+      drawCrowd();
+    };
+
+    const resize = (img: HTMLImageElement) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextW = Math.max(1, canvas.clientWidth);
+      const nextH = Math.max(1, canvas.clientHeight);
+      stage.width = nextW;
+      stage.height = nextH;
+      canvas.width = Math.round(nextW * dpr);
+      canvas.height = Math.round(nextH * dpr);
+
+      if (allCells.length === 0) return;
+
+      if (crowd.length === 0 || lastStageW === 0) {
+        spawnCrowd(img, stage);
+      } else {
+        // Scale existing walkers proportionally across viewport changes without jarring teleports
+        const ratioX = nextW / lastStageW;
+        for (let i = 0; i < crowd.length; i++) {
+          const p = crowd[i];
+          const cellAspect = p.rect[2] / Math.max(1, p.rect[3]);
+          const baseDrawH = Math.max(
+            136,
+            Math.min(p.rect[3] * 0.74, nextH * 0.84),
+          );
+          p.height = baseDrawH * p.depthScale;
+          p.width = p.height * cellAspect;
+          const tierDrop =
+            p.depthScale < 0.86 ? -6 : p.depthScale < 0.95 ? 2 : 9;
+          p.baseBottomY = nextH + p.height * 0.06 + tierDrop;
+          p.centerX *= ratioX;
+        }
+      }
+
+      lastStageW = nextW;
+      syncPlayback();
     };
 
     const img = document.createElement("img");
 
-    const createPeeps = () => {
+    const buildCellGrid = () => {
       const { naturalWidth: width, naturalHeight: height } = img;
       const total = rows * cols;
       const rectWidth = width / rows;
       const rectHeight = height / cols;
+      allCells.length = 0;
 
       for (let i = 0; i < total; i++) {
-        allPeeps.push(
-          createPeep({
-            image: img,
-            rect: [
-              (i % rows) * rectWidth,
-              Math.floor(i / rows) * rectHeight,
-              rectWidth,
-              rectHeight,
-            ],
-          }),
-        );
+        allCells.push([
+          (i % rows) * rectWidth,
+          Math.floor(i / rows) * rectHeight,
+          rectWidth,
+          rectHeight,
+        ]);
       }
-    };
-
-    const removePeepFromCrowd = (peep: Peep) => {
-      removeItemFromArray(crowd, peep);
-      availablePeeps.push(peep);
-    };
-
-    const addPeepToCrowd = (): Peep => {
-      const peep = removeRandomFromArray(availablePeeps);
-      const walk = normalWalk({
-        peep,
-        props: resetPeep({ peep, stage }),
-      }).eventCallback("onComplete", () => {
-        removePeepFromCrowd(peep);
-        addPeepToCrowd();
-      });
-
-      peep.walk = walk;
-      crowd.push(peep);
-      crowd.sort((a, b) => a.anchorY - b.anchorY);
-      return peep;
-    };
-
-    const initCrowd = () => {
-      while (availablePeeps.length) {
-        addPeepToCrowd().walk?.progress(Math.random());
-      }
-    };
-
-    const render = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      crowd.forEach((peep) => peep.render(ctx));
-      ctx.restore();
-    };
-
-    const syncPlayback = () => {
-      const shouldRun = isVisible && !reducedMotion;
-      crowd.forEach((peep) => {
-        if (!peep.walk) return;
-        if (shouldRun) peep.walk.play();
-        else peep.walk.pause();
-      });
-      if (shouldRun && !tickerAttached) {
-        gsap.ticker.add(render);
-        tickerAttached = true;
-      } else if (!shouldRun && tickerAttached) {
-        gsap.ticker.remove(render);
-        tickerAttached = false;
-      }
-      render();
-    };
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-      stage.width = Math.max(1, canvas.clientWidth);
-      stage.height = Math.max(1, canvas.clientHeight);
-      canvas.width = stage.width * dpr;
-      canvas.height = stage.height * dpr;
-
-      crowd.forEach((peep) => peep.walk?.kill());
-      crowd.length = 0;
-      availablePeeps.length = 0;
-      availablePeeps.push(...allPeeps);
-
-      if (allPeeps.length > 0) {
-        initCrowd();
-      }
-      syncPlayback();
     };
 
     const observer = new IntersectionObserver(
@@ -294,25 +292,31 @@ export const CrowdCanvas = ({
       { threshold: 0.01 },
     );
 
-    const init = () => {
-      createPeeps();
-      resize();
-      observer.observe(canvas);
+    const onVisibilityChange = () => {
+      isDocumentVisible = !document.hidden;
+      syncPlayback();
     };
 
-    img.onload = init;
+    const handleResize = () => resize(img);
+
+    img.onload = () => {
+      buildCellGrid();
+      resize(img);
+      observer.observe(canvas);
+      setLoaded(true);
+    };
     img.src = src;
 
-    const handleResize = () => resize();
     window.addEventListener("resize", handleResize);
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", handleResize);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       if (tickerAttached) {
-        gsap.ticker.remove(render);
+        gsap.ticker.remove(tick);
       }
-      crowd.forEach((peep) => peep.walk?.kill());
     };
   }, [src, rows, cols]);
 
@@ -320,7 +324,11 @@ export const CrowdCanvas = ({
     <canvas
       ref={canvasRef}
       aria-label="Illustrated citizens walking along the footer baseline"
-      className={cn("block h-full w-full", className)}
+      className={cn(
+        "block h-full w-full transition-opacity duration-500 ease-out",
+        loaded ? "opacity-100" : "opacity-0",
+        className,
+      )}
     />
   );
 };
