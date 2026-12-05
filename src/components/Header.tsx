@@ -1,0 +1,167 @@
+import { useEffect, useState } from "react";
+import { Menu, X } from "lucide-react";
+import { CivicVoiceLogo } from "@/components/CivicVoiceLogo";
+import { PrimaryButton } from "@/components/PrimaryButton";
+import { ThemeToggleButton2 } from "@/components/skiper/skiper4";
+import type { ComingSoonPayload } from "@/components/ComingSoonModal";
+
+interface HeaderProps {
+  onOpenComingSoon: (payload: ComingSoonPayload) => void;
+}
+
+export function Header({ onOpenComingSoon }: HeaderProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Close mobile drawer on Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-[var(--rule)] bg-[var(--bg)]/95 backdrop-blur-xs">
+      <div className="civic-container flex h-16 md:h-[72px] items-center justify-between gap-4">
+        <a
+          href="#top"
+          aria-label="Civic Voice — back to top"
+          className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+        >
+          <CivicVoiceLogo size="sm" />
+        </a>
+
+        {/* Desktop navigation */}
+        <nav
+          aria-label="Primary"
+          className="hidden md:flex items-center gap-5 lg:gap-7 text-sm font-medium text-[var(--muted)] whitespace-nowrap"
+        >
+          <a
+            href="#how-it-works"
+            className="whitespace-nowrap transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+          >
+            How it works
+          </a>
+          <a
+            href="#departments"
+            className="whitespace-nowrap transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+          >
+            Departments
+          </a>
+          <a
+            href="#about"
+            className="whitespace-nowrap transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+          >
+            About
+          </a>
+        </nav>
+
+        {/* Actions */}
+        <div className="flex items-center gap-2.5 lg:gap-3 shrink-0">
+          <ThemeToggleButton2 className="size-9 p-1.5 shrink-0" />
+
+          <button
+            type="button"
+            onClick={() =>
+              onOpenComingSoon({
+                actionLabel: "Sign in",
+                targetPath: "/sign-in",
+              })
+            }
+            className="hidden md:inline-flex min-h-[40px] items-center whitespace-nowrap px-3 text-sm font-medium text-[var(--text)] transition-colors hover:text-[var(--accent)] cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          >
+            Sign in
+          </button>
+
+          <PrimaryButton
+            onClick={() =>
+              onOpenComingSoon({
+                actionLabel: "File a complaint",
+                targetPath: "/file",
+              })
+            }
+            className="hidden sm:inline-flex px-4 lg:px-5 py-2 min-h-[40px] text-sm"
+          >
+            File a complaint
+          </PrimaryButton>
+
+          <button
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav-panel"
+            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="inline-flex md:hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--rule-strong)] text-[var(--text)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          >
+            {menuOpen ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile navigation drawer */}
+      {menuOpen && (
+        <div
+          id="mobile-nav-panel"
+          className="md:hidden border-t border-[var(--rule)] bg-[var(--bg)] px-5 py-5"
+        >
+          <nav aria-label="Mobile" className="flex flex-col gap-3 text-base font-medium">
+            <a
+              href="#how-it-works"
+              onClick={() => setMenuOpen(false)}
+              className="py-1.5 text-[var(--text)]"
+            >
+              How it works
+            </a>
+            <a
+              href="#departments"
+              onClick={() => setMenuOpen(false)}
+              className="py-1.5 text-[var(--text)]"
+            >
+              Departments
+            </a>
+            <a
+              href="#about"
+              onClick={() => setMenuOpen(false)}
+              className="py-1.5 text-[var(--text)]"
+            >
+              About
+            </a>
+            <div className="mt-2 flex flex-col gap-2.5 border-t border-[var(--rule)] pt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenComingSoon({
+                    actionLabel: "Sign in",
+                    targetPath: "/sign-in",
+                  });
+                }}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[var(--rule-strong)] text-sm font-medium text-[var(--text)]"
+              >
+                Sign in
+              </button>
+              <PrimaryButton
+                fullWidth
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenComingSoon({
+                    actionLabel: "File a complaint",
+                    targetPath: "/file",
+                  });
+                }}
+              >
+                File a complaint
+              </PrimaryButton>
+            </div>
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}

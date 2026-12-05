@@ -1,0 +1,169 @@
+import { useId } from "react";
+import { LinePath } from "@/components/skiper/skiper19";
+
+export function HowItWorksSection() {
+  const sampleFieldId = useId();
+
+  return (
+    <section
+      id="how-it-works"
+      aria-labelledby="how-it-works-heading"
+      className="section-spacer relative overflow-x-clip py-8 md:py-16 min-h-[160vh] md:min-h-[210vh]"
+    >
+      {/* Background scroll-drawn red line from Skiper 19 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex justify-center overflow-hidden z-0"
+      >
+        <LinePath
+          staticComplete
+          className="h-full w-auto max-w-none opacity-20 md:opacity-25 translate-y-8"
+        />
+      </div>
+
+      <div className="civic-container relative z-10">
+        <h2 id="how-it-works-heading" className="sr-only">
+          How Civic Voice works
+        </h2>
+
+        <div className="space-y-24 md:space-y-40">
+          {/* Step 01 — Left */}
+          <article className="civic-grid items-start gap-y-6">
+            <div className="col-span-4 md:col-span-6">
+              <p aria-hidden="true" className="outlined-numeral text-[clamp(5.5rem,12vw,10.5rem)]">
+                01
+              </p>
+              <h3
+                className="mt-2 font-display text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.06] tracking-[-0.025em] text-[var(--text)]"
+                style={{ fontVariationSettings: '"opsz" 144, "wght" 460' }}
+              >
+                Write.
+              </h3>
+              <p className="mt-3 text-base md:text-lg text-[var(--muted)] max-w-[34ch]">
+                Plain English. No forms to decode.
+              </p>
+
+              {/* Real HTML UI fragment: ruled typing field */}
+              <div className="mt-6 border border-[var(--rule-strong)] bg-[var(--surface)] p-5 sm:p-6">
+                <label
+                  htmlFor={sampleFieldId}
+                  className="block text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]"
+                >
+                  Citizen complaint draft
+                </label>
+                <textarea
+                  id={sampleFieldId}
+                  readOnly
+                  rows={3}
+                  aria-label="Example plain English complaint draft"
+                  value="Streetlight outside the Ward 7 health centre has been out for 10 days."
+                  className="mt-3 w-full resize-none border-0 border-t border-[var(--rule)] bg-transparent pt-3 font-display text-lg leading-[1.45] text-[var(--text)] focus:outline-none"
+                />
+              </div>
+            </div>
+          </article>
+
+          {/* Step 02 — Right */}
+          <article className="civic-grid items-start gap-y-6">
+            <div className="col-span-4 md:col-start-6 md:col-span-7 lg:col-start-7 lg:col-span-6">
+              <p aria-hidden="true" className="outlined-numeral text-[clamp(5.5rem,12vw,10.5rem)]">
+                02
+              </p>
+              <h3
+                className="mt-2 font-display text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.06] tracking-[-0.025em] text-[var(--text)]"
+                style={{ fontVariationSettings: '"opsz" 144, "wght" 460' }}
+              >
+                Analyse.
+              </h3>
+              <p className="mt-3 text-base md:text-lg text-[var(--muted)] max-w-[36ch]">
+                The system reads for the problem, the place and the delay.
+              </p>
+
+              {/* Real HTML UI fragment: underlined entities */}
+              <div className="mt-6 border border-[var(--rule-strong)] bg-[var(--surface)] p-5 sm:p-6 space-y-4">
+                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
+                  Extracted signals
+                </p>
+                <p className="font-display text-lg sm:text-xl leading-[1.65] text-[var(--text)]">
+                  <span className="border-b-2 border-[var(--accent)] pb-0.5">
+                    Streetlight &hellip; has been out
+                  </span>{" "}
+                  outside the{" "}
+                  <span className="border-b-2 border-[var(--text)] pb-0.5">
+                    Ward 7 health centre
+                  </span>{" "}
+                  <span className="border-b-2 border-[var(--muted)] pb-0.5">
+                    for 10 days
+                  </span>
+                  .
+                </p>
+                <div className="flex flex-wrap gap-3 pt-2 border-t border-[var(--rule)] text-xs text-[var(--muted)]">
+                  <span>
+                    <strong className="font-medium text-[var(--accent)]">Problem:</strong>{" "}
+                    Streetlight outage
+                  </span>
+                  <span>
+                    <strong className="font-medium text-[var(--text)]">Place:</strong>{" "}
+                    Ward 7 health centre
+                  </span>
+                  <span>
+                    <strong className="font-medium text-[var(--text)]">Delay:</strong>{" "}
+                    10 days
+                  </span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* Step 03 — Left */}
+          <article className="civic-grid items-start gap-y-6">
+            <div className="col-span-4 md:col-span-6">
+              <p aria-hidden="true" className="outlined-numeral text-[clamp(5.5rem,12vw,10.5rem)]">
+                03
+              </p>
+              <h3
+                className="mt-2 font-display text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.06] tracking-[-0.025em] text-[var(--text)]"
+                style={{ fontVariationSettings: '"opsz" 144, "wght" 460' }}
+              >
+                Know.
+              </h3>
+              <p className="mt-3 text-base md:text-lg text-[var(--muted)] max-w-[34ch]">
+                You see where it belongs and what to expect.
+              </p>
+
+              {/* Real HTML UI fragment: mini result */}
+              <div className="mt-6 border border-[var(--rule-strong)] bg-[var(--surface)] p-5 sm:p-6">
+                <dl className="divide-y divide-[var(--rule)] text-sm">
+                  <div className="flex items-baseline justify-between gap-4 py-2.5">
+                    <dt className="text-xs uppercase tracking-[0.08em] text-[var(--muted)]">
+                      Department
+                    </dt>
+                    <dd className="font-display text-base sm:text-lg text-[var(--accent)] text-right">
+                      Municipal Corporation
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-4 py-2.5">
+                    <dt className="text-xs uppercase tracking-[0.08em] text-[var(--muted)]">
+                      Urgency
+                    </dt>
+                    <dd className="font-medium text-[var(--text)] text-right">
+                      Medium
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-4 py-2.5">
+                    <dt className="text-xs uppercase tracking-[0.08em] text-[var(--muted)]">
+                      Expected time
+                    </dt>
+                    <dd className="font-medium text-[var(--text)] text-right">
+                      5 to 14 days
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  );
+}
