@@ -319,9 +319,9 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
           ease: "none",
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: "top 80%",
+            start: "top 85%",
             end: "top top",
-            scrub: 0.4,
+            scrub: true,
           },
         },
       );
@@ -356,6 +356,7 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
   useEffect(() => {
     if (!enable3D) return;
     let rafId = 0;
+    const smoothPos = Array.from({ length: 4 }, () => ({ x: 0, y: 0, init: false }));
 
     const updateLabels = () => {
       const vw = window.innerWidth;
@@ -367,6 +368,7 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
         if (!slot.visible) {
           el.style.opacity = "0";
           el.style.pointerEvents = "none";
+          smoothPos[i].init = false;
         } else {
           const clampedX = Math.max(
             vw < 768 ? 16 : 430,
@@ -376,8 +378,16 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
             78,
             Math.min(vw < 768 ? vh * 0.52 : vh - 72, slot.y - 22),
           );
+          if (!smoothPos[i].init) {
+            smoothPos[i].x = clampedX;
+            smoothPos[i].y = clampedY;
+            smoothPos[i].init = true;
+          } else {
+            smoothPos[i].x += (clampedX - smoothPos[i].x) * 0.25;
+            smoothPos[i].y += (clampedY - smoothPos[i].y) * 0.25;
+          }
           el.style.opacity = "1";
-          el.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0)`;
+          el.style.transform = `translate3d(${smoothPos[i].x.toFixed(1)}px, ${smoothPos[i].y.toFixed(1)}px, 0)`;
         }
       }
       rafId = requestAnimationFrame(updateLabels);

@@ -117,13 +117,13 @@ export function buildParticleStoryBuffers(
 
     if (useKey) {
       const sample = keyCoords[Math.floor(rand() * keyCoords.length)];
-      sx = sample.u * SHEET_W + (rand() - 0.5) * 0.012;
-      sy = sample.v * SHEET_H + (rand() - 0.5) * 0.012;
+      sx = sample.u * SHEET_W + (rand() - 0.5) * 0.0025;
+      sy = sample.v * SHEET_H + (rand() - 0.5) * 0.0025;
       role = sample.role;
     } else if (fillerCoords.length > 0) {
       const sample = fillerCoords[Math.floor(rand() * fillerCoords.length)];
-      sx = sample.u * SHEET_W + (rand() - 0.5) * 0.014;
-      sy = sample.v * SHEET_H + (rand() - 0.5) * 0.014;
+      sx = sample.u * SHEET_W + (rand() - 0.5) * 0.003;
+      sy = sample.v * SHEET_H + (rand() - 0.5) * 0.003;
       role = 0;
     } else {
       sx = (rand() - 0.5) * 2.2;
@@ -133,14 +133,15 @@ export function buildParticleStoryBuffers(
 
     startPos[i * 3] = sx;
     startPos[i * 3 + 1] = sy;
-    startPos[i * 3 + 2] = 0.025 + rand() * 0.015;
+    startPos[i * 3 + 2] = 0.015 + rand() * 0.006;
     roles[i] = role;
 
-    // Stage 2 lift (.18-.35): key words lift 0.35..1.15 forward, filler drops slightly
-    const liftZ = role === 0 ? 0.14 + rand() * 0.12 : 0.42 + rand() * 0.76;
-    liftPos[i * 3] = sx + (rand() - 0.5) * 0.04;
-    liftPos[i * 3 + 1] = sy + (role === 0 ? -0.05 : 0.08);
-    liftPos[i * 3 + 2] = liftZ;
+    // Stage 2 lift (.18-.35): uniform parallax depth per semantic group so letterforms stay legible
+    const groupLiftZ =
+      role === 1 ? 0.92 : role === 2 ? 0.64 : role === 3 ? 1.15 : 0.14;
+    liftPos[i * 3] = sx + (rand() - 0.5) * 0.005;
+    liftPos[i * 3 + 1] = sy + (role === 0 ? -0.025 : 0.04);
+    liftPos[i * 3 + 2] = groupLiftZ + (rand() - 0.5) * 0.018;
 
     // Stage 3 cluster (.35-.52): swirl into three cohesive organic clusters
     const cRole: 1 | 2 | 3 =

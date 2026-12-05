@@ -30,81 +30,96 @@ const VERTEX_SHADER = /* glsl */ `
 
   varying float vAlpha;
   varying float vAccent;
+  varying float vSoftness;
 
   float staggerStep(float p, float start, float end, float delay) {
     float span = end - start;
-    float localStart = start + delay * (span * 0.42);
-    float localEnd = localStart + span * 0.58;
+    float localStart = start + delay * (span * 0.38);
+    float localEnd = localStart + span * 0.62;
     return smoothstep(localStart, localEnd, p);
   }
 
   void main() {
     float p = uProgress;
 
-    float tLift = staggerStep(p, 0.16, 0.34, aDelay * 0.6);
+    float tLift = staggerStep(p, 0.16, 0.33, aDelay * 0.45);
     float tCluster = staggerStep(p, 0.34, 0.52, aDelay);
     float tRing = staggerStep(p, 0.52, 0.72, aDelay);
     float tDome = staggerStep(p, 0.84, 0.97, aDelay);
 
     vec3 pos = position;
     pos = mix(pos, aLiftPos, tLift);
-    pos = mix(pos, aClusterPos, tCluster);
 
-    // Quadratic Bezier stream into Marker #3
+    // Graceful curl dispersion as intact words dissolve into 3 clusters
+    float disperseArc = sin(tCluster * 3.14159265) * 0.28;
+    vec3 clusterSwirl = aClusterPos + vec3(
+      cos(aDelay * 18.84 + p * 6.0) * disperseArc,
+      sin(aDelay * 12.56 + p * 5.0) * disperseArc * 0.75,
+      sin(aDelay * 9.42) * disperseArc
+    );
+    pos = mix(pos, clusterSwirl, tCluster);
+
+    // Silk Bezier stream from clusters into Marker #3
     if (tRing > 0.001 && tDome < 0.999) {
       float u = tRing;
       float inv = 1.0 - u;
       vec3 bez = inv * inv * aClusterPos + 2.0 * inv * u * aRingCtrl + u * u * aRingEnd;
+      float streamWave = sin(u * 3.14159265) * 0.14;
+      bez.y += cos(aDelay * 25.13 + uTime * 0.9) * streamWave;
       pos = mix(pos, bez, smoothstep(0.0, 0.18, tRing));
     }
 
-    // Gentle living orbit around Marker #3 during 0.68..0.86
+    // Gentle living orbit around Marker #3 during answer hold (0.66..0.86)
     float holdOrbit = smoothstep(0.66, 0.76, p) * (1.0 - smoothstep(0.84, 0.90, p));
     if (holdOrbit > 0.01) {
-      float angle = uTime * 0.65 + aDelay * 6.2831;
-      pos.x += cos(angle) * 0.08 * holdOrbit;
-      pos.y += sin(angle * 0.8) * 0.045 * holdOrbit;
-      pos.z += sin(angle) * 0.08 * holdOrbit;
+      float angle = uTime * 0.6 + aDelay * 6.2831;
+      pos.x += cos(angle) * 0.075 * holdOrbit;
+      pos.y += sin(angle * 0.8) * 0.04 * holdOrbit;
+      pos.z += sin(angle) * 0.075 * holdOrbit;
     }
 
-    // Rise into Civic Voice dome (0.84 - 0.97)
+    // Rise into Civic Voice dome with helical lift (0.84..0.97)
     if (tDome > 0.001) {
       vec3 domeTarget = aDomePos;
-      float swirl = (1.0 - tDome) * 0.7;
+      float swirl = (1.0 - tDome) * 0.65;
       float cs = cos(swirl);
       float sn = sin(swirl);
       domeTarget.xz = mat2(cs, -sn, sn, cs) * domeTarget.xz;
-      // Gentle living breath once settled
       float settleBreath = smoothstep(0.92, 0.99, p);
-      domeTarget.y += sin(uTime * 1.1 + aDelay * 6.28) * 0.018 * settleBreath;
+      domeTarget.y += sin(uTime * 1.0 + aDelay * 6.2831) * 0.014 * settleBreath;
       pos = mix(pos, domeTarget, tDome);
     }
 
-    // Cursor repulsion ONLY when pointer is genuinely hovering over the active 3D geometry
+    // Cursor repulsion strictly over active 3D geometry
     if (uPointerStrength > 0.005) {
       vec2 delta = pos.xy - uPointerWorld.xy;
       float dist = length(delta);
-      float radius = p > 0.84 ? 0.55 : 1.05;
-      float maxPush = p > 0.84 ? 0.14 : 0.28;
-      float repulse = smoothstep(radius, 0.0, dist) * maxPush * uPointerStrength * smoothstep(0.24, 0.38, p);
+      float radius = p > 0.84 ? 0.52 : 0.95;
+      float maxPush = p > 0.84 ? 0.12 : 0.24;
+      float repulse = smoothstep(radius, 0.0, dist) * maxPush * uPointerStrength * smoothstep(0.24, 0.36, p);
       pos.xy += normalize(delta + vec2(0.0001)) * repulse;
     }
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
-    float fillerKeep = aRole < 0.5 ? (1.0 - smoothstep(0.18, 0.30, p)) + smoothstep(0.84, 0.95, p) * 0.85 : 1.0;
-    float appear = smoothstep(0.17, 0.24, p) * uStoryBlend;
+    float fillerKeep = aRole < 0.5
+      ? (1.0 - smoothstep(0.18, 0.28, p)) + smoothstep(0.84, 0.95, p) * 0.88
+      : 1.0;
+    float appear = smoothstep(0.155, 0.22, p) * uStoryBlend;
 
     vAlpha = appear * clamp(fillerKeep, 0.0, 1.0);
+    vSoftness = 0.72 + 0.24 * sin(aDelay * 40.0 + uTime * 0.8) * smoothstep(0.32, 0.55, p);
 
-    float streamAccent = smoothstep(0.54, 0.72, p) * (1.0 - smoothstep(0.85, 0.91, p));
+    float streamAccent = smoothstep(0.55, 0.72, p) * (1.0 - smoothstep(0.85, 0.91, p));
     float domeAccent = aDomeAccent * smoothstep(0.86, 0.95, p);
     vAccent = clamp(max(streamAccent, domeAccent), 0.0, 1.0);
 
-    float stageScale = mix(4.6, 15.5, smoothstep(0.28, 0.46, p)) * (p > 0.84 ? 0.84 : 1.0);
-    float baseSize = aSize * stageScale;
-    gl_PointSize = clamp(baseSize * uPixelRatio / max(1.5, -mvPosition.z), 1.2, 12.5);
+    // Finer points on lift for glyph legibility, fuller stipples during flow & dome
+    float liftPhaseSize = mix(10.5, 19.5, smoothstep(0.32, 0.48, p));
+    float domePhaseScale = p > 0.84 ? 0.88 : 1.0;
+    float baseSize = aSize * liftPhaseSize * domePhaseScale;
+    gl_PointSize = clamp(baseSize * uPixelRatio / max(2.2, -mvPosition.z), 1.4, 7.6);
   }
 `;
 
@@ -113,16 +128,62 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uColorAccent;
   varying float vAlpha;
   varying float vAccent;
+  varying float vSoftness;
 
   void main() {
     if (vAlpha < 0.01) discard;
     vec2 uv = gl_PointCoord - vec2(0.5);
     float d = length(uv);
-    float circle = 1.0 - smoothstep(0.28, 0.5, d);
+    float circle = 1.0 - smoothstep(0.32, 0.5, d);
     if (circle < 0.01) discard;
 
     vec3 col = mix(uColorInk, uColorAccent, vAccent);
-    gl_FragColor = vec4(col, circle * vAlpha * 0.92);
+    gl_FragColor = vec4(col, circle * vAlpha * vSoftness * 0.84);
+  }
+`;
+
+const MARKER_VERTEX = /* glsl */ `
+  attribute float aSize;
+  attribute float aWeight;
+  uniform float uPixelRatio;
+  varying float vWeight;
+
+  void main() {
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+    gl_PointSize = clamp(aSize * uPixelRatio * (110.0 / max(2.0, -mvPos.z)), 4.0, 26.0);
+    vWeight = aWeight;
+  }
+`;
+
+const MARKER_FRAGMENT = /* glsl */ `
+  uniform vec3 uBaseColor;
+  uniform vec3 uAccentColor;
+  uniform float uRingAlpha;
+  uniform float uTargetRed;
+  varying float vWeight;
+
+  void main() {
+    if (uRingAlpha < 0.01) discard;
+    float dist = length(gl_PointCoord - vec2(0.5));
+    if (dist > 0.5) discard;
+
+    // vWeight: 0 = standard node, 0.5 = 5th major node ring+dot, 1.0 = active Marker #3
+    if (vWeight > 0.85) {
+      float core = 1.0 - smoothstep(0.24, 0.34, dist);
+      float halo = smoothstep(0.5, 0.42, dist) * smoothstep(0.32, 0.4, dist);
+      float mask = max(core, halo * 0.72);
+      vec3 col = mix(uBaseColor, uAccentColor, uTargetRed);
+      gl_FragColor = vec4(col, mask * uRingAlpha);
+    } else if (vWeight > 0.35) {
+      float core = 1.0 - smoothstep(0.2, 0.32, dist);
+      float rim = smoothstep(0.5, 0.43, dist) * smoothstep(0.35, 0.42, dist);
+      float mask = max(core * 0.85, rim * 0.45);
+      gl_FragColor = vec4(uBaseColor, mask * uRingAlpha * 0.8);
+    } else {
+      float dotMask = 1.0 - smoothstep(0.28, 0.48, dist);
+      gl_FragColor = vec4(uBaseColor, dotMask * uRingAlpha * 0.52);
+    }
   }
 `;
 
@@ -137,9 +198,10 @@ export function StoryParticles({
     [textCanvas, count],
   );
 
+  const pointsRef = useRef<THREE.Points>(null);
   const ringGroupRef = useRef<THREE.Group>(null);
   const shaderRef = useRef<THREE.ShaderMaterial>(null);
-  const markerMatRefs = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
+  const markerShaderRef = useRef<THREE.ShaderMaterial>(null);
   const leaderLinesRef = useRef<THREE.LineSegments>(null);
   const trackLineRef = useRef<THREE.LineLoop>(null);
   const pulseRingRef = useRef<THREE.Mesh>(null);
@@ -162,13 +224,48 @@ export function StoryParticles({
     [],
   );
 
+  const markerUniforms = useMemo(
+    () => ({
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.75) },
+      uBaseColor: { value: new THREE.Color(isDark ? "#9BA3A6" : "#565B5E") },
+      uAccentColor: { value: new THREE.Color(isDark ? "#FF4D5A" : "#C20114") },
+      uRingAlpha: { value: 0 },
+      uTargetRed: { value: 0 },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const markerPointBuffers = useMemo(() => {
+    const n = buffers.ringMarkers.length;
+    const pos = new Float32Array(n * 3);
+    const sz = new Float32Array(n);
+    const wt = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const m = buffers.ringMarkers[i];
+      pos[i * 3] = m.x;
+      pos[i * 3 + 1] = m.y;
+      pos[i * 3 + 2] = m.z;
+      const isTarget = i === buffers.targetMarkerIndex;
+      const isMajor = i % 5 === 0;
+      sz[i] = isTarget ? 1.55 : isMajor ? 0.96 : 0.68;
+      wt[i] = isTarget ? 1.0 : isMajor ? 0.5 : 0.0;
+    }
+    return { pos, sz, wt };
+  }, [buffers]);
+
   useEffect(() => {
-    if (!shaderRef.current) return;
-    shaderRef.current.uniforms.uColorInk.value.set(isDark ? "#ECEBF3" : "#0C120C");
-    shaderRef.current.uniforms.uColorAccent.value.set(isDark ? "#FF4D5A" : "#C20114");
+    if (shaderRef.current) {
+      shaderRef.current.uniforms.uColorInk.value.set(isDark ? "#ECEBF3" : "#0C120C");
+      shaderRef.current.uniforms.uColorAccent.value.set(isDark ? "#FF4D5A" : "#C20114");
+    }
+    if (markerShaderRef.current) {
+      markerShaderRef.current.uniforms.uBaseColor.value.set(isDark ? "#9BA3A6" : "#565B5E");
+      markerShaderRef.current.uniforms.uAccentColor.value.set(isDark ? "#FF4D5A" : "#C20114");
+    }
   }, [isDark]);
 
-  // 4 leader hairlines radiating from Marker #3
+  // 4 leader hairlines radiating cleanly from Marker #3
   const labelOffsets = useMemo(
     () => [
       new THREE.Vector3(1.15, 0.98, 0.1),
@@ -239,16 +336,33 @@ export function StoryParticles({
 
   useFrame((state, delta) => {
     const p = sceneState.dampedProgress;
-    const blend = sceneState.storyBlend;
+    const blend = sceneState.dampedBlend;
     const dt = Math.min(delta, 0.05);
 
-    // Raycast cursor into 3D scene plane (automatically respects camera.setViewOffset!)
+    // Sync initial point cloud transform with PaperSheet during lift-off (0.15..0.28)
+    if (pointsRef.current) {
+      const handoff = 1 - THREE.MathUtils.smoothstep(p, 0.18, 0.30);
+      pointsRef.current.position.set(
+        sceneState.sheetPos.x * handoff,
+        sceneState.sheetPos.y * handoff,
+        sceneState.sheetPos.z * handoff,
+      );
+      pointsRef.current.rotation.set(
+        sceneState.sheetRot.x * handoff,
+        sceneState.sheetRot.y * handoff,
+        sceneState.sheetRot.z * handoff,
+      );
+      pointsRef.current.scale.setScalar(
+        THREE.MathUtils.lerp(1, sceneState.sheetScale, handoff),
+      );
+    }
+
+    // Raycast cursor into 3D scene plane
     let targetStrength = 0;
     if (sceneState.pointerActive > 0.1 && blend > 0.1) {
       ndcVec.set(sceneState.pointerX, sceneState.pointerY);
       raycaster.setFromCamera(ndcVec, camera);
       if (raycaster.ray.intersectPlane(hitPlane, rayHit)) {
-        // Only activate repulsion when cursor is actually hovering over the active 3D cluster/ring/dome
         const activeRadius = p > 0.84 ? 2.45 : 3.2;
         const centerDist = Math.hypot(rayHit.x, rayHit.y);
         if (centerDist < activeRadius) {
@@ -279,25 +393,17 @@ export function StoryParticles({
 
     if (ringGroupRef.current) {
       ringGroupRef.current.visible = ringAlpha > 0.01;
-      markerMatRefs.current.forEach((m, idx) => {
-        if (!m) return;
-        const isTarget = idx === buffers.targetMarkerIndex;
-        const redBlend = isTarget ? THREE.MathUtils.smoothstep(p, 0.62, 0.71) : 0;
-        if (isTarget && redBlend > 0.05) {
-          m.color
-            .set(isDark ? "#9BA3A6" : "#565B5E")
-            .lerp(new THREE.Color(isDark ? "#FF4D5A" : "#C20114"), redBlend);
-          m.opacity = ringAlpha;
-        } else {
-          m.color.set(isDark ? "#9BA3A6" : "#565B5E");
-          m.opacity = ringAlpha * 0.5;
-        }
-      });
+    }
+
+    if (markerShaderRef.current) {
+      markerShaderRef.current.uniforms.uRingAlpha.value = ringAlpha;
+      markerShaderRef.current.uniforms.uTargetRed.value =
+        THREE.MathUtils.smoothstep(p, 0.62, 0.71);
     }
 
     if (trackLineRef.current) {
       (trackLineRef.current.material as THREE.LineBasicMaterial).opacity =
-        ringAlpha * 0.25;
+        ringAlpha * 0.28;
     }
 
     if (targetBeamRef.current) {
@@ -306,11 +412,11 @@ export function StoryParticles({
         THREE.MathUtils.smoothstep(p, 0.64, 0.74) *
         (1 - THREE.MathUtils.smoothstep(p, 0.85, 0.9));
       (targetBeamRef.current.material as THREE.LineBasicMaterial).opacity =
-        spokeOpacity * 0.48;
+        spokeOpacity * 0.52;
     }
 
     if (pulseRingRef.current) {
-      const pulse = (state.clock.elapsedTime * 0.7) % 1;
+      const pulse = (state.clock.elapsedTime * 0.68) % 1;
       const pulseVisible =
         blend *
         THREE.MathUtils.smoothstep(p, 0.68, 0.75) *
@@ -328,7 +434,7 @@ export function StoryParticles({
     if (leaderLinesRef.current) {
       leaderLinesRef.current.visible = labelAlpha > 0.02;
       (leaderLinesRef.current.material as THREE.LineBasicMaterial).opacity =
-        labelAlpha * 0.78;
+        labelAlpha * 0.82;
     }
 
     const target = buffers.ringMarkers[buffers.targetMarkerIndex];
@@ -353,7 +459,7 @@ export function StoryParticles({
 
   return (
     <>
-      <points frustumCulled={false}>
+      <points ref={pointsRef} frustumCulled={false}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[buffers.startPos, 3]} />
           <bufferAttribute attach="attributes-aLiftPos" args={[buffers.liftPos, 3]} />
@@ -382,21 +488,21 @@ export function StoryParticles({
           <lineBasicMaterial
             color={isDark ? "#9BA3A6" : "#565B5E"}
             transparent
-            opacity={0.25}
+            opacity={0.28}
           />
         </lineLoop>
 
-        {/* Subtle spoke line connecting ring origin to Marker #3 */}
+        {/* Radial spoke line connecting ring origin to Marker #3 */}
         <primitive ref={targetBeamRef} object={spokeLineObj} />
 
-        {/* Subtle beacon ripple around Marker #3 */}
+        {/* Concentric beacon ripple around Marker #3 */}
         <mesh
           ref={pulseRingRef}
           position={targetMarkerPos}
           rotation={[-Math.PI / 2 - 0.36, 0, 0]}
           visible={false}
         >
-          <ringGeometry args={[0.12, 0.145, 36]} />
+          <ringGeometry args={[0.12, 0.148, 48]} />
           <meshBasicMaterial
             color={isDark ? "#FF4D5A" : "#C20114"}
             transparent
@@ -405,21 +511,31 @@ export function StoryParticles({
           />
         </mesh>
 
-        {buffers.ringMarkers.map((pos, idx) => {
-          const isTarget = idx === buffers.targetMarkerIndex;
-          return (
-            <mesh key={idx} position={pos}>
-              <sphereGeometry args={[isTarget ? 0.085 : 0.036, 12, 12]} />
-              <meshBasicMaterial
-                ref={(el) => {
-                  markerMatRefs.current[idx] = el;
-                }}
-                transparent
-                opacity={0}
-              />
-            </mesh>
-          );
-        })}
+        {/* Single-draw-call crisp billboarded markers for all 40 departments */}
+        <points>
+          <bufferGeometry>
+            <bufferAttribute
+              attach="attributes-position"
+              args={[markerPointBuffers.pos, 3]}
+            />
+            <bufferAttribute
+              attach="attributes-aSize"
+              args={[markerPointBuffers.sz, 1]}
+            />
+            <bufferAttribute
+              attach="attributes-aWeight"
+              args={[markerPointBuffers.wt, 1]}
+            />
+          </bufferGeometry>
+          <shaderMaterial
+            ref={markerShaderRef}
+            vertexShader={MARKER_VERTEX}
+            fragmentShader={MARKER_FRAGMENT}
+            uniforms={markerUniforms}
+            transparent
+            depthWrite={false}
+          />
+        </points>
 
         <lineSegments ref={leaderLinesRef} visible={false}>
           <bufferGeometry>

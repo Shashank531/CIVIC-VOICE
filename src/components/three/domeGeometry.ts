@@ -57,13 +57,14 @@ export function sampleDomePoints(count: number): DomeSample {
       z = (rand() - 0.5) * depthZ;
       y = gableTop - rand() * 0.16;
     } else if (p < 0.87) {
-      // Classical columns (4 front-facing + rear depth pairs)
+      // Classical columns (4 front-facing + rear depth pairs with fluted vertical definition)
       const colCentersX = [-1.65, -0.7, 0.7, 1.65];
-      const colCentersZ = [-0.26, 0.26];
+      const colCentersZ = [-0.24, 0.24];
       const cx = colCentersX[Math.floor(rand() * colCentersX.length)];
       const cz = colCentersZ[Math.floor(rand() * colCentersZ.length)];
-      const angle = rand() * Math.PI * 2;
-      const r = 0.15 + (rand() - 0.5) * 0.025;
+      const fluteStep = Math.floor(rand() * 8) * ((Math.PI * 2) / 8);
+      const angle = fluteStep + (rand() - 0.5) * 0.14;
+      const r = 0.145 + (rand() - 0.5) * 0.014;
       x = cx + Math.cos(angle) * r;
       z = cz + Math.sin(angle) * r;
       y = -1.25 + rand() * 1.48;
@@ -78,18 +79,23 @@ export function sampleDomePoints(count: number): DomeSample {
     } else if (p < 0.965) {
       // Encircling arc from Civic Voice logo
       const theta = -0.35 + rand() * 4.4;
-      const r = 2.55 + (rand() - 0.5) * 0.07;
+      const r = 2.55 + (rand() - 0.5) * 0.05;
       x = Math.cos(theta) * r;
       z = Math.sin(theta) * r * 0.48;
       y = -1.38 + Math.sin(theta * 0.7) * 0.2;
     } else {
-      // Red verification check badge circle on right side of plinth (like Civic Voice logo)
+      // Red verification badge circle on right side of plinth (excluding subtle checkmark arc)
       const a = rand() * Math.PI * 2;
       const r = 0.42 * Math.sqrt(rand());
-      x = 1.88 + Math.cos(a) * r;
-      y = -0.92 + Math.sin(a) * r;
-      z = 0.78 + (rand() - 0.5) * 0.05;
-      accent = 1.0;
+      const lx = Math.cos(a) * r;
+      const ly = Math.sin(a) * r;
+      x = 1.88 + lx;
+      y = -0.92 + ly;
+      z = 0.78 + (rand() - 0.5) * 0.04;
+      // Leave crisp checkmark notch un-accented for legibility
+      const onTickLeft = Math.abs(ly - (-0.8 * lx - 0.12)) < 0.055 && lx >= -0.18 && lx <= -0.02;
+      const onTickRight = Math.abs(ly - (0.95 * lx - 0.08)) < 0.055 && lx >= -0.04 && lx <= 0.22;
+      accent = onTickLeft || onTickRight ? 0.0 : 1.0;
     }
 
     positions[i * 3] = x;

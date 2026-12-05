@@ -22,6 +22,7 @@ function SceneDirector({
   const { camera, size } = useThree();
   const posVec = useMemoVector(0, 0, 8);
   const lookVec = useMemoVector(0, 0, 0);
+  const currentLookVec = useMemoVector(0, 0, 0);
 
   useEffect(() => {
     return () => {
@@ -31,25 +32,31 @@ function SceneDirector({
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    const damp = 1 - Math.exp(-10 * dt);
+    const camDamp = 1 - Math.exp(-9 * dt);
+    const progDamp = 1 - Math.exp(-11 * dt);
 
-    // Smoothly damp scroll progress so rapid wheel flicks glide gracefully
+    // Smoothly damp both progress and section blend for buttery wheel & scrollbar motion
     sceneState.dampedProgress = THREE.MathUtils.lerp(
       sceneState.dampedProgress,
       sceneState.storyProgress,
-      1 - Math.exp(-12 * dt),
+      progDamp,
+    );
+    sceneState.dampedBlend = THREE.MathUtils.lerp(
+      sceneState.dampedBlend,
+      sceneState.storyBlend,
+      progDamp,
     );
 
     const cam = camera as THREE.PerspectiveCamera;
     const p = sceneState.dampedProgress;
-    const blend = sceneState.storyBlend;
+    const blend = sceneState.dampedBlend;
 
     let tx = 0;
     let ty = 0;
     let tz = 8;
     let ly = 0;
 
-    if (blend > 0.01) {
+    if (blend > 0.002) {
       if (p < 0.18) {
         tx = 0;
         ty = 0;
@@ -94,12 +101,15 @@ function SceneDirector({
     );
     lookVec.set(0, THREE.MathUtils.lerp(0, ly, blend), 0);
 
-    cam.position.lerp(posVec, damp);
-    cam.lookAt(lookVec);
+    cam.position.lerp(posVec, camDamp);
+    currentLookVec.lerp(lookVec, camDamp);
+    cam.lookAt(currentLookVec);
 
-    if (blend > 0.04) {
-      const offX = isMobile ? 0 : -size.width * 0.185 * blend;
-      const offY = isMobile ? size.height * 0.2 * blend : 0;
+    // Smooth continuous viewOffset ramp with zero binary pop
+    const offsetEase = THREE.MathUtils.smoothstep(blend, 0.0, 0.65);
+    if (offsetEase > 0.001) {
+      const offX = isMobile ? 0 : -size.width * 0.185 * offsetEase;
+      const offY = isMobile ? size.height * 0.2 * offsetEase : 0;
       cam.setViewOffset(size.width, size.height, offX, offY, size.width, size.height);
     } else {
       cam.clearViewOffset();
@@ -109,15 +119,15 @@ function SceneDirector({
 
   return (
     <>
-      <ambientLight intensity={isDark ? 1.45 : 2.15} />
+      <ambientLight intensity={isDark ? 0.92 : 1.55} />
       <directionalLight
-        position={[-4.5, 5.5, 8.0]}
-        intensity={isDark ? 1.85 : 2.55}
+        position={[-4.8, 6.2, 6.8]}
+        intensity={isDark ? 1.85 : 2.15}
         color={isDark ? "#F5F4FB" : "#FFFDF9"}
       />
       <directionalLight
-        position={[5.0, -2.0, 5.0]}
-        intensity={isDark ? 0.55 : 0.72}
+        position={[5.5, -2.5, 4.5]}
+        intensity={isDark ? 0.45 : 0.62}
         color="#D7E6F0"
       />
     </>

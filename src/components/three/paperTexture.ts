@@ -114,8 +114,22 @@ export function createSheetTexture(
   const ctx = canvas.getContext("2d")!;
 
   // Paper tone: warm white in light mode, #E4E3EA in dark
-  ctx.fillStyle = isDark ? "#E4E3EA" : "#FFFDF9";
+  const baseHex = isDark ? "#E4E3EA" : "#FFFDF9";
+  ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, width, height);
+
+  // Subtle ambient directional shading across the paper face
+  const sheetGrad = ctx.createLinearGradient(0, 0, width, height);
+  sheetGrad.addColorStop(0, isDark ? "rgba(255, 255, 255, 0.045)" : "rgba(255, 255, 255, 0.45)");
+  sheetGrad.addColorStop(0.55, "rgba(0, 0, 0, 0)");
+  sheetGrad.addColorStop(1, isDark ? "rgba(12, 18, 12, 0.06)" : "rgba(12, 18, 12, 0.035)");
+  ctx.fillStyle = sheetGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Crisp subtle paper hairline frame
+  ctx.strokeStyle = isDark ? "rgba(12, 18, 12, 0.1)" : "rgba(12, 18, 12, 0.06)";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(12, 12, width - 24, height - 24);
 
   // Subtle paper border & horizontal editorial rules
   const ink = "#0C120C";
@@ -260,6 +274,15 @@ export function createSheetTexture(
   ctx.fillRect(padX, footerY + 66, contentW, 8);
   ctx.fillStyle = red;
   ctx.fillRect(padX, footerY + 66, contentW * 0.72, 8);
+
+  // Soft premultiplied-safe alpha feather along outer 4px edge so tilted 3D edges stay anti-aliased
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.fillStyle = "#000000";
+  ctx.beginPath();
+  ctx.roundRect(4, 4, width - 8, height - 8, 14);
+  ctx.fill();
+  ctx.restore();
 
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;

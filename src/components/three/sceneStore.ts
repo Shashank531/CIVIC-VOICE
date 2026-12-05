@@ -22,6 +22,12 @@ export const sceneState = {
   dampedProgress: 0,
   /** Blend factor: 0 = Hero/Problem stage, 1 = Section 3 story stage */
   storyBlend: 0,
+  /** Smoothly damped Section 3 camera/stage entrance blend */
+  dampedBlend: 0,
+  /** Live Sheet transform synced to StoryParticles during lift-off handoff */
+  sheetPos: { x: 0, y: 0, z: 0 },
+  sheetRot: { x: 0, y: 0, z: 0 },
+  sheetScale: 1,
   /** Normalized cursor coordinates -1..1 (viewport space) */
   pointerX: 0,
   pointerY: 0,
