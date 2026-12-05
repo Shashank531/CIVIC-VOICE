@@ -11,10 +11,10 @@ export function CrowdFooterSection({
   onOpenComingSoon,
 }: CrowdFooterSectionProps) {
   return (
-    <div className="section-spacer min-h-[100svh] border-t border-[var(--rule)] bg-[var(--bg)] flex flex-col justify-between pt-20 md:pt-28">
-      {/* Section 8: Closing human statement (+ optional crowd sprite when supplied) */}
-      <section aria-labelledby="crowd-heading" className="relative">
-        <div className="civic-container pb-10 md:pb-12">
+    <div className="section-spacer min-h-[100svh] border-t border-[var(--rule)] bg-[var(--bg)] flex flex-col justify-end pt-16 md:pt-24">
+      {/* Section 8: Closing human statement + Crowd walking directly on the footer top hairline */}
+      <section aria-labelledby="crowd-heading" className="relative flex-1 flex flex-col justify-between">
+        <div className="civic-container pb-6 md:pb-8">
           <div className="civic-grid items-end gap-y-8">
             <div className="col-span-4 md:col-span-8">
               <h2
@@ -49,12 +49,12 @@ export function CrowdFooterSection({
         </div>
 
         {__HAS_ALL_PEEPS__ && (
-          <div className="relative h-[220px] sm:h-[260px] md:h-[300px] w-full overflow-hidden">
+          <div className="relative h-[230px] sm:h-[260px] md:h-[290px] w-full overflow-hidden">
             <CrowdCanvas
               src="/images/peeps/all-peeps.png"
               rows={15}
               cols={7}
-              className="absolute inset-0 h-full w-full"
+              className="absolute inset-0 h-full w-full dark:[filter:drop-shadow(0_0_0.75px_rgba(236,235,243,0.58))]"
             />
           </div>
         )}

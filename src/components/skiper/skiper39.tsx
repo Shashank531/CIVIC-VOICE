@@ -84,14 +84,21 @@ export const CrowdCanvas = ({
       peep: Peep;
     }): WalkBounds => {
       const direction = Math.random() > 0.5 ? 1 : -1;
-      // Keep feet resting cleanly on the bottom baseline (footer top hairline)
-      const startY = s.height - peep.height;
+      const cellAspect = peep.rect[2] / Math.max(1, peep.rect[3]);
+      // Scale proportionally so every head stays well clear of canvas top while depth varies cleanly
+      const depthScale = randomRange(0.84, 1.0);
+      const maxDrawH = Math.max(140, Math.min(peep.rect[3] * 0.72, s.height * 0.84));
+      peep.height = maxDrawH * depthScale;
+      peep.width = peep.height * cellAspect;
+
+      // Ground torso margin + walk bounce cleanly flush with the bottom footer rule
+      const startY = s.height - peep.height * 0.92 + 6;
       let startX: number;
       let endX: number;
 
       if (direction === 1) {
         startX = -peep.width;
-        endX = s.width;
+        endX = s.width + peep.width;
         peep.scaleX = 1;
       } else {
         startX = s.width + peep.width;
@@ -101,7 +108,7 @@ export const CrowdCanvas = ({
 
       peep.x = startX;
       peep.y = startY;
-      peep.anchorY = startY;
+      peep.anchorY = startY + (1 - depthScale) * 20;
 
       return { startX, startY, endX };
     };
@@ -263,8 +270,8 @@ export const CrowdCanvas = ({
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-      stage.width = canvas.clientWidth;
-      stage.height = canvas.clientHeight;
+      stage.width = Math.max(1, canvas.clientWidth);
+      stage.height = Math.max(1, canvas.clientHeight);
       canvas.width = stage.width * dpr;
       canvas.height = stage.height * dpr;
 
@@ -273,7 +280,9 @@ export const CrowdCanvas = ({
       availablePeeps.length = 0;
       availablePeeps.push(...allPeeps);
 
-      initCrowd();
+      if (allPeeps.length > 0) {
+        initCrowd();
+      }
       syncPlayback();
     };
 
