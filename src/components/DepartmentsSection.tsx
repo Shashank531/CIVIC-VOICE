@@ -1,7 +1,9 @@
-import { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Pause, Play } from "lucide-react";
 import { DEPARTMENTS, type Department } from "@/data/departments";
 import type { ComingSoonPayload } from "@/components/ComingSoonModal";
+import { gsap, scrollVelocityStore } from "@/lib/scrollSetup";
+import { usePrefersReducedMotion } from "@/hooks/useMediaPreferences";
 import { cn } from "@/lib/utils";
 
 interface DepartmentsSectionProps {
@@ -16,74 +18,144 @@ export function DepartmentsSection({
 }: DepartmentsSectionProps) {
   const [activeDept, setActiveDept] = useState<Department>(DEPARTMENTS[2]);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
+  const [pausedRow, setPausedRow] = useState<number | null>(null);
+  const [userPaused, setUserPaused] = useState(false);
 
-  const renderRow = (items: Department[], rowIndex: number) => (
-    <div
-      role="region"
-      aria-label={`Departments row ${rowIndex}`}
-      className="w-full overflow-x-auto py-2 [scrollbar-width:thin]"
+  const sectionRef = useRef<HTMLElement>(null);
+  const track1Ref = useRef<HTMLDivElement>(null);
+  const track2Ref = useRef<HTMLDivElement>(null);
+
+  const reducedMotion = usePrefersReducedMotion();
+  const pausedRowRef = useRef<number | null>(null);
+  const userPausedRef = useRef(false);
+
+  useEffect(() => {
+    pausedRowRef.current = pausedRow;
+  }, [pausedRow]);
+
+  useEffect(() => {
+    userPausedRef.current = userPaused;
+  }, [userPaused]);
+
+  // Continuous opposite-direction marquees modulated gently by scroll velocity
+  useEffect(() => {
+    if (reducedMotion || !sectionRef.current) return;
+
+    let offset1 = 0;
+    let offset2 = -50; // start offset so second row begins mid-track moving right
+    let isVisible = false;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries.some((e) => e.isIntersecting);
+      },
+      { threshold: 0.01 },
+    );
+    observer.observe(sectionRef.current);
+
+    const tick = (_time: number, deltaMs: number) => {
+      if (!isVisible || userPausedRef.current) return;
+      const dt = Math.min(deltaMs, 50) / 1000;
+      const velBoost =
+        1 + Math.min(2.2, Math.abs(scrollVelocityStore.velocity) * 0.035);
+      const basePctPerSec = 1.65 * velBoost;
+
+      if (pausedRowRef.current !== 1 && track1Ref.current) {
+        offset1 -= basePctPerSec * dt;
+        if (offset1 <= -50) offset1 += 50;
+        track1Ref.current.style.transform = `translate3d(${offset1.toFixed(4)}%, 0, 0)`;
+      }
+
+      if (pausedRowRef.current !== 2 && track2Ref.current) {
+        offset2 += basePctPerSec * dt;
+        if (offset2 >= 0) offset2 -= 50;
+        track2Ref.current.style.transform = `translate3d(${offset2.toFixed(4)}%, 0, 0)`;
+      }
+    };
+
+    gsap.ticker.add(tick);
+    return () => {
+      observer.disconnect();
+      gsap.ticker.remove(tick);
+    };
+  }, [reducedMotion]);
+
+  const renderGroup = (
+    items: Department[],
+    rowIndex: number,
+    isDuplicate: boolean,
+  ) => (
+    <ul
+      aria-hidden={isDuplicate || undefined}
+      className="flex shrink-0 items-baseline gap-6 sm:gap-10 pr-6 sm:pr-10"
     >
-      <ul
-        className={cn(
-          "flex w-max items-baseline gap-6 sm:gap-10 px-6 md:px-14",
-          rowIndex === 2 && "pl-12 md:pl-28",
-        )}
-      >
-        {items.map((dept) => {
-          const isHovered = hoveredId === dept.id;
-          const isDimmed = hoveredId !== null && !isHovered;
-          const isSelected = activeDept.id === dept.id;
+      {items.map((dept) => {
+        const isHovered = hoveredId === dept.id;
+        const isDimmed = hoveredId !== null && !isHovered;
+        const isSelected = activeDept.id === dept.id;
 
-          return (
-            <li key={dept.id} className="shrink-0 flex items-baseline gap-6 sm:gap-10">
-              <button
-                type="button"
-                onMouseEnter={() => {
-                  setHoveredId(dept.id);
-                  setActiveDept(dept);
-                }}
-                onMouseLeave={() => setHoveredId(null)}
-                onFocus={() => {
-                  setHoveredId(dept.id);
-                  setActiveDept(dept);
-                }}
-                onBlur={() => setHoveredId(null)}
-                onClick={() => setActiveDept(dept)}
-                className={cn(
-                  "text-left font-display text-[clamp(2rem,5vw,4.75rem)] leading-[1.08] tracking-[-0.025em] whitespace-nowrap transition-opacity duration-200 cursor-pointer",
-                  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm",
-                  isDimmed ? "opacity-25" : "opacity-100",
-                  isHovered || isSelected
-                    ? "text-[var(--accent)]"
-                    : "text-[var(--text)]",
-                )}
-                style={{ fontVariationSettings: '"opsz" 144, "wght" 430' }}
-              >
-                <span className="mr-2.5 align-super font-sans text-xs font-medium tracking-[0.06em] text-[var(--muted)] tabular-nums">
-                  {String(dept.id).padStart(2, "0")}
-                </span>
-                {dept.name}
-              </button>
-              <span
-                aria-hidden="true"
-                className="font-display text-[clamp(1.5rem,3vw,3rem)] text-[var(--rule-strong)] select-none"
-              >
-                /
+        return (
+          <li
+            key={`${rowIndex}-${isDuplicate ? "dup" : "main"}-${dept.id}`}
+            className="shrink-0 flex items-baseline gap-6 sm:gap-10"
+          >
+            <button
+              type="button"
+              tabIndex={isDuplicate ? -1 : 0}
+              onMouseEnter={() => {
+                setHoveredId(dept.id);
+                setPausedRow(rowIndex);
+                setActiveDept(dept);
+              }}
+              onMouseLeave={() => {
+                setHoveredId(null);
+                setPausedRow(null);
+              }}
+              onFocus={() => {
+                setHoveredId(dept.id);
+                setPausedRow(rowIndex);
+                setActiveDept(dept);
+              }}
+              onBlur={() => {
+                setHoveredId(null);
+                setPausedRow(null);
+              }}
+              onClick={() => setActiveDept(dept)}
+              className={cn(
+                "text-left font-display text-[clamp(2rem,5vw,4.75rem)] leading-[1.08] tracking-[-0.025em] whitespace-nowrap transition-opacity duration-200 cursor-pointer",
+                "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm",
+                isDimmed ? "opacity-25" : "opacity-100",
+                isHovered || isSelected
+                  ? "text-[var(--accent)]"
+                  : "text-[var(--text)]",
+              )}
+              style={{ fontVariationSettings: '"opsz" 144, "wght" 430' }}
+            >
+              <span className="mr-2 align-super font-sans text-xs font-medium tracking-[0.06em] text-[var(--muted)] tabular-nums">
+                {String(dept.id).padStart(2, "0")}
               </span>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+              {dept.name}
+            </button>
+            <span
+              aria-hidden="true"
+              className="font-display text-[clamp(1.5rem,3vw,3rem)] text-[var(--rule-strong)] select-none"
+            >
+              /
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 
   return (
     <section
+      ref={sectionRef}
       id="departments"
       aria-labelledby="departments-heading"
-      className="section-spacer min-h-[75vh] md:min-h-[90vh] flex flex-col justify-center overflow-x-clip"
+      className="section-spacer relative z-10 min-h-[75vh] md:min-h-[90vh] flex flex-col justify-center overflow-x-clip"
     >
-      <div className="civic-container mb-8 md:mb-10 flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--rule)] pb-5">
+      <div className="civic-container mb-8 md:mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--rule)] pb-5">
         <h2
           id="departments-heading"
           className="font-display text-2xl sm:text-3xl tracking-[-0.02em] text-[var(--text)]"
@@ -92,25 +164,69 @@ export function DepartmentsSection({
           40 departments
         </h2>
 
-        <button
-          type="button"
-          onClick={() =>
-            onOpenComingSoon({
-              actionLabel: "See all 40 departments",
-              targetPath: "/departments",
-            })
-          }
-          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
-        >
-          <span>See all 40</span>
-          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-        </button>
+        <div className="flex items-center gap-4">
+          {!reducedMotion && (
+            <button
+              type="button"
+              onClick={() => setUserPaused((p) => !p)}
+              aria-label={userPaused ? "Play department scroll" : "Pause department scroll"}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--text)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            >
+              {userPaused ? (
+                <>
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Play</span>
+                </>
+              ) : (
+                <>
+                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Pause</span>
+                </>
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() =>
+              onOpenComingSoon({
+                actionLabel: "See all 40 departments",
+                targetPath: "/departments",
+              })
+            }
+            className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+          >
+            <span>See all 40</span>
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
-      {/* Dual department rows */}
-      <div className="space-y-3 sm:space-y-5 border-y border-[var(--rule)] py-6 sm:py-8">
-        {renderRow(ROW_ONE, 1)}
-        {renderRow(ROW_TWO, 2)}
+      {/* Dual opposite-direction marquee tracks */}
+      <div className="space-y-4 sm:space-y-6 border-y border-[var(--rule)] py-7 sm:py-9 overflow-hidden">
+        <div
+          className={cn(
+            "w-full",
+            reducedMotion ? "overflow-x-auto [scrollbar-width:thin] px-6" : "overflow-hidden",
+          )}
+        >
+          <div ref={track1Ref} className="flex w-max will-change-transform">
+            {renderGroup(ROW_ONE, 1, false)}
+            {!reducedMotion && renderGroup(ROW_ONE, 1, true)}
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            "w-full",
+            reducedMotion ? "overflow-x-auto [scrollbar-width:thin] px-6" : "overflow-hidden",
+          )}
+        >
+          <div ref={track2Ref} className="flex w-max will-change-transform">
+            {renderGroup(ROW_TWO, 2, false)}
+            {!reducedMotion && renderGroup(ROW_TWO, 2, true)}
+          </div>
+        </div>
       </div>
 
       {/* Live one-line description readout */}

@@ -18,6 +18,7 @@
   --muted: #565b5e;
   --tint: #c7d6d5;
   --accent-btn: #c20114;
+  --btn-hover-fill: #0c120c;
   --accent: #c20114;
   --logo-swoosh: #6d7275;
   --rule: rgba(12, 18, 12, 0.14);
@@ -43,6 +44,7 @@
   --muted: #9ba3a6;
   --tint: #1d2a28;
   --accent-btn: #c20114;
+  --btn-hover-fill: #1d2a28;
   --accent: #ff4d5a;
   --logo-swoosh: #9ba3a6;
   --rule: rgba(236, 235, 243, 0.14);
@@ -61,6 +63,7 @@
     --muted: #9ba3a6;
     --tint: #1d2a28;
     --accent-btn: #c20114;
+    --btn-hover-fill: #1d2a28;
     --accent: #ff4d5a;
     --logo-swoosh: #9ba3a6;
     --rule: rgba(236, 235, 243, 0.14);

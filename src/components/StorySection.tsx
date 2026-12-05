@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/scrollSetup";
+import { sceneState } from "@/components/three/sceneStore";
 import { cn } from "@/lib/utils";
 
 interface Chapter {
   numeral: string;
   title: string;
   body: string;
+  targetProgress: number;
 }
 
 const CHAPTERS: Chapter[] = [
@@ -12,25 +15,41 @@ const CHAPTERS: Chapter[] = [
     numeral: "01",
     title: "We read it.",
     body: "Your words are broken down and the filler is set aside.",
+    targetProgress: 0.1,
   },
   {
     numeral: "02",
     title: "We find the details.",
     body: "Places, dates and numbers are picked out.",
+    targetProgress: 0.43,
   },
   {
     numeral: "03",
     title: "We route it.",
     body: "Your complaint is matched against 40 departments.",
+    targetProgress: 0.62,
   },
   {
     numeral: "04",
     title: "You get an answer.",
     body: "Department, urgency, time and policy, together.",
+    targetProgress: 0.79,
   },
 ];
 
-function ChapterVisual({ index }: { index: number }) {
+const RING_LABELS = [
+  { key: "Department", value: "Water Supply & Sanitation", accent: true },
+  { key: "Urgency", value: "High", accent: true },
+  { key: "Expected time", value: "8 to 30 days", accent: false },
+  { key: "Policy", value: "Policy found", accent: false },
+];
+
+interface StorySectionProps {
+  enable3D: boolean;
+  onJumpTo?: (target: string | number) => void;
+}
+
+function StaticChapterVisual({ index }: { index: number }) {
   if (index === 0) {
     return (
       <div className="rounded-lg border border-[var(--rule-strong)] bg-[var(--paper)] text-[var(--paper-ink)] p-6 sm:p-8">
@@ -173,22 +192,20 @@ function ChapterVisual({ index }: { index: number }) {
   );
 }
 
-/**
- * Section 3: Follow one complaint.
- * Stage 1 renders all 4 chapters in a static editorial narrative with working left progress rail
- * and "Skip the story" anchor. This layout also acts as the reduced-motion / no-WebGL fallback.
- */
-export function StorySection() {
+function StaticFallbackStory({
+  onJumpTo,
+}: {
+  onJumpTo?: (target: string | number) => void;
+}) {
   const [activeChapter, setActiveChapter] = useState(0);
 
   return (
     <section
       id="follow-complaint"
       aria-labelledby="story-heading"
-      className="section-spacer"
+      className="section-spacer relative z-10"
     >
       <div className="civic-container">
-        {/* Section header + skip link */}
         <div className="civic-grid items-end border-b border-[var(--rule)] pb-6 mb-12 md:mb-16 gap-y-4">
           <div className="col-span-4 md:col-span-8">
             <h2
@@ -202,6 +219,12 @@ export function StorySection() {
           <div className="col-span-4 md:col-span-4 md:text-right">
             <a
               href="#answer-slip"
+              onClick={(e) => {
+                if (onJumpTo) {
+                  e.preventDefault();
+                  onJumpTo("#answer-slip");
+                }
+              }}
               className="inline-flex min-h-[40px] items-center text-sm font-medium text-[var(--muted)] underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
             >
               Skip the story
@@ -209,7 +232,6 @@ export function StorySection() {
           </div>
         </div>
 
-        {/* Left 4-part rail + sequential static chapters */}
         <div className="civic-grid items-start gap-y-10">
           <aside className="col-span-4 md:col-span-2 md:sticky md:top-24">
             <nav aria-label="Complaint story chapters" className="flex md:flex-col gap-2">
@@ -264,10 +286,304 @@ export function StorySection() {
                 </div>
 
                 <div className="lg:col-span-7">
-                  <ChapterVisual index={idx} />
+                  <StaticChapterVisual index={idx} />
                 </div>
               </article>
             ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const pinnedRef = useRef<HTMLDivElement>(null);
+  const labelRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const [activeChapter, setActiveChapter] = useState(0);
+  const [storyRatio, setStoryRatio] = useState(0);
+
+  useGSAP(
+    () => {
+      if (!enable3D || !sectionRef.current || !pinnedRef.current) return;
+
+      // Pin the 500vh (350vh mobile) story stage and scrub 0..1 progress
+      ScrollTrigger.create({
+        trigger: sectionRef.current,
+        pin: pinnedRef.current,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: true,
+        onUpdate: (self) => {
+          const p = self.progress;
+          sceneState.storyProgress = p;
+          setStoryRatio(p);
+
+          const next =
+            p < 0.28 ? 0 : p < 0.52 ? 1 : p < 0.72 ? 2 : 3;
+          setActiveChapter((prev) => (prev !== next ? next : prev));
+        },
+      });
+
+      // Smoothly ramp storyBlend in on approach so 3D viewOffset and sheet enter cleanly
+      gsap.fromTo(
+        sceneState,
+        { storyBlend: 0 },
+        {
+          storyBlend: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 68%",
+            end: "top top",
+            scrub: true,
+          },
+        },
+      );
+
+      // Pause 3D Canvas cleanly as Section 3 exits so zero particles bleed behind Answer Slip
+      ScrollTrigger.create({
+        trigger: sectionRef.current,
+        start: "top bottom",
+        end: "bottom 75%",
+        onLeave: () => {
+          sceneState.canvasActive = false;
+        },
+        onEnterBack: () => {
+          sceneState.canvasActive = true;
+        },
+      });
+    },
+    { scope: sectionRef, dependencies: [enable3D] },
+  );
+
+  useEffect(() => {
+    if (!enable3D) return;
+    const onScroll = () => {
+      if (!sectionRef.current) return;
+      const rect = sectionRef.current.getBoundingClientRect();
+      sceneState.canvasActive = rect.bottom > window.innerHeight * 0.72;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [enable3D]);
+
+  // Project the 4 hairline-linked ring labels smoothly during .72 - .86
+  useEffect(() => {
+    if (!enable3D) return;
+    let rafId = 0;
+
+    const updateLabels = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      for (let i = 0; i < 4; i++) {
+        const el = labelRefs.current[i];
+        const slot = sceneState.labels[i];
+        if (!el || !slot) continue;
+        if (!slot.visible) {
+          el.style.opacity = "0";
+          el.style.pointerEvents = "none";
+        } else {
+          const clampedX = Math.max(
+            vw < 768 ? 16 : 420,
+            Math.min(vw - 220, slot.x),
+          );
+          const clampedY = Math.max(
+            76,
+            Math.min(vw < 768 ? vh * 0.52 : vh - 72, slot.y - 20),
+          );
+          el.style.opacity = "1";
+          el.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0)`;
+        }
+      }
+      rafId = requestAnimationFrame(updateLabels);
+    };
+    rafId = requestAnimationFrame(updateLabels);
+    return () => cancelAnimationFrame(rafId);
+  }, [enable3D]);
+
+  if (!enable3D) {
+    return <StaticFallbackStory onJumpTo={onJumpTo} />;
+  }
+
+  const jumpToChapter = (targetProgress: number) => {
+    if (!sectionRef.current) return;
+    const sectionTop = sectionRef.current.offsetTop;
+    const scrollable = Math.max(
+      1,
+      sectionRef.current.offsetHeight - window.innerHeight,
+    );
+    const destY = sectionTop + scrollable * targetProgress;
+    if (onJumpTo) {
+      onJumpTo(destY);
+    } else {
+      window.scrollTo({ top: destY, behavior: "smooth" });
+    }
+  };
+
+  const currentChapter = CHAPTERS[activeChapter];
+
+  return (
+    <section
+      ref={sectionRef}
+      id="follow-complaint"
+      aria-labelledby="story-heading-3d"
+      className="section-spacer relative z-10 h-[350vh] md:h-[500vh]"
+    >
+      <div
+        ref={pinnedRef}
+        className="relative h-[100svh] w-full overflow-hidden"
+      >
+        <h2 id="story-heading-3d" className="sr-only">
+          Follow one complaint
+        </h2>
+
+        {/* Projected 4 hairline labels joining Marker #3 (.72 - .86) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10"
+        >
+          {RING_LABELS.map((item, idx) => (
+            <div
+              key={item.key}
+              ref={(el) => {
+                labelRefs.current[idx] = el;
+              }}
+              style={{ opacity: 0 }}
+              className="absolute top-0 left-0 border-l-2 border-[var(--accent)] bg-[var(--surface)]/92 px-3 py-1.5 backdrop-blur-xs transition-opacity duration-200"
+            >
+              <span className="block text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                {item.key}
+              </span>
+              <span
+                className={cn(
+                  "block font-display text-sm leading-tight",
+                  item.accent ? "text-[var(--accent)]" : "text-[var(--text)]",
+                )}
+              >
+                {item.value}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Left 4-part clickable progress rail (Desktop) */}
+        <aside className="hidden md:flex fixed-inside absolute left-6 lg:left-8 top-1/2 -translate-y-1/2 z-20 flex-col gap-3">
+          <nav aria-label="Story chapters" className="flex flex-col gap-2.5">
+            {CHAPTERS.map((ch, idx) => {
+              const isActive = activeChapter === idx;
+              const isPast = idx < activeChapter;
+              return (
+                <button
+                  key={ch.numeral}
+                  type="button"
+                  onClick={() => jumpToChapter(ch.targetProgress)}
+                  aria-label={`Chapter ${ch.numeral}: ${ch.title}`}
+                  aria-current={isActive ? "step" : undefined}
+                  className="group flex items-center gap-2.5 py-1 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-sm"
+                >
+                  <span
+                    className={cn(
+                      "block w-[2px] transition-all duration-300",
+                      isActive
+                        ? "h-8 bg-[var(--accent)]"
+                        : isPast
+                          ? "h-5 bg-[var(--text)]/55"
+                          : "h-4 bg-[var(--rule-strong)] group-hover:bg-[var(--text)]",
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      "text-[11px] font-medium tracking-[0.1em] tabular-nums transition-colors",
+                      isActive
+                        ? "text-[var(--accent)]"
+                        : "text-[var(--muted)] group-hover:text-[var(--text)]",
+                    )}
+                  >
+                    {ch.numeral}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Desktop 360px Chapter Column (left side, zero overlap with 3D subject) */}
+        <div className="civic-container relative z-20 h-full flex flex-col justify-end md:justify-center pb-6 md:pb-0">
+          <div className="md:hidden h-[56%]" aria-hidden="true" />
+
+          <div className="w-full md:ml-10 lg:ml-12 md:w-[360px] bg-[var(--bg)]/85 md:bg-transparent backdrop-blur-xs md:backdrop-blur-none border-t md:border-t-0 border-[var(--rule)] pt-4 md:pt-0">
+            {/* Mobile clickable 4-part rail */}
+            <div className="flex md:hidden items-center justify-between gap-3 mb-3">
+              <div className="flex items-center gap-2">
+                {CHAPTERS.map((ch, idx) => (
+                  <button
+                    key={ch.numeral}
+                    type="button"
+                    onClick={() => jumpToChapter(ch.targetProgress)}
+                    aria-label={`Chapter ${ch.numeral}: ${ch.title}`}
+                    className={cn(
+                      "h-1.5 rounded-full transition-all",
+                      activeChapter === idx
+                        ? "w-8 bg-[var(--accent)]"
+                        : "w-4 bg-[var(--rule-strong)]",
+                    )}
+                  />
+                ))}
+              </div>
+              <a
+                href="#answer-slip"
+                onClick={(e) => {
+                  if (onJumpTo) {
+                    e.preventDefault();
+                    onJumpTo("#answer-slip");
+                  }
+                }}
+                className="text-xs font-medium text-[var(--muted)] underline underline-offset-4"
+              >
+                Skip the story
+              </a>
+            </div>
+
+            <span className="text-xs font-medium tracking-[0.14em] text-[var(--accent)] tabular-nums">
+              {currentChapter.numeral} / 04
+            </span>
+
+            <h3
+              className="mt-2 font-display text-[clamp(1.75rem,3vw,2.75rem)] leading-[1.08] tracking-[-0.025em] text-[var(--text)]"
+              style={{ fontVariationSettings: '"opsz" 96, "wght" 460' }}
+            >
+              {currentChapter.title}
+            </h3>
+
+            <p className="mt-3 text-[0.9375rem] md:text-base leading-[1.55] text-[var(--muted)] max-w-[32ch]">
+              {currentChapter.body}
+            </p>
+
+            {/* Subtle chapter progress bar + desktop Skip link */}
+            <div className="mt-6 hidden md:flex items-center justify-between gap-4 border-t border-[var(--rule)] pt-4">
+              <div className="h-px flex-1 bg-[var(--rule)] overflow-hidden">
+                <div
+                  className="h-full bg-[var(--accent)] transition-[width] duration-75"
+                  style={{ width: `${Math.round(storyRatio * 100)}%` }}
+                />
+              </div>
+
+              <a
+                href="#answer-slip"
+                onClick={(e) => {
+                  if (onJumpTo) {
+                    e.preventDefault();
+                    onJumpTo("#answer-slip");
+                  }
+                }}
+                className="text-xs font-medium text-[var(--muted)] underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm whitespace-nowrap"
+              >
+                Skip the story
+              </a>
+            </div>
           </div>
         </div>
       </div>

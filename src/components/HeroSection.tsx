@@ -1,14 +1,15 @@
+import { useRef } from "react";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import type { ComingSoonPayload } from "@/components/ComingSoonModal";
+import { gsap, SplitText, useGSAP } from "@/lib/scrollSetup";
+import { sceneState } from "@/components/three/sceneStore";
+import { usePrefersReducedMotion } from "@/hooks/useMediaPreferences";
 
 interface HeroSectionProps {
   onOpenComingSoon: (payload: ComingSoonPayload) => void;
+  showStaticSheet: boolean;
 }
 
-/**
- * Static editorial paper sheet matching the 3:4.24 proportions of the 3D sheet.
- * Serves as the Stage 1 visual centerpiece and the permanent reduced-motion / no-WebGL fallback.
- */
 function StaticHeroSheet() {
   return (
     <figure
@@ -45,25 +46,133 @@ function StaticHeroSheet() {
   );
 }
 
-export function HeroSection({ onOpenComingSoon }: HeroSectionProps) {
+export function HeroSection({
+  onOpenComingSoon,
+  showStaticSheet,
+}: HeroSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const supportRef = useRef<HTMLDivElement>(null);
+  const footerCueRef = useRef<HTMLDivElement>(null);
+  const lineLoopRef = useRef<HTMLSpanElement>(null);
+  const reducedMotion = usePrefersReducedMotion();
+
+  useGSAP(
+    () => {
+      if (!sectionRef.current) return;
+
+      gsap.to(sceneState, {
+        heroExit: 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+
+      if (reducedMotion) return;
+
+      let split: SplitText | undefined;
+      let cancelled = false;
+
+      document.fonts.ready.then(() => {
+        if (cancelled || !headingRef.current) return;
+        split = SplitText.create(headingRef.current, {
+          type: "lines",
+          mask: "lines",
+        });
+
+        const tl = gsap.timeline({ delay: 0.12 });
+        tl.from(
+          split.lines,
+          {
+            yPercent: 108,
+            duration: 0.85,
+            stagger: 0.07,
+            ease: "power3.out",
+            clearProps: "transform",
+          },
+          0,
+        );
+
+        if (supportRef.current) {
+          tl.from(
+            supportRef.current,
+            {
+              opacity: 0,
+              y: 14,
+              duration: 0.6,
+              ease: "power2.out",
+              clearProps: "transform,opacity",
+            },
+            0.42,
+          );
+        }
+
+        if (footerCueRef.current) {
+          tl.from(
+            footerCueRef.current,
+            {
+              opacity: 0,
+              duration: 0.5,
+              ease: "power2.out",
+              clearProps: "opacity",
+            },
+            0.55,
+          );
+        }
+      });
+
+      if (lineLoopRef.current) {
+        gsap.fromTo(
+          lineLoopRef.current,
+          { scaleY: 0, transformOrigin: "top center", opacity: 0.9 },
+          {
+            scaleY: 1,
+            opacity: 1,
+            duration: 1.5,
+            ease: "power2.inOut",
+            repeat: -1,
+            repeatDelay: 0.45,
+          },
+        );
+      }
+
+      return () => {
+        cancelled = true;
+        split?.revert();
+      };
+    },
+    { scope: sectionRef, dependencies: [reducedMotion] },
+  );
+
   return (
     <section
+      ref={sectionRef}
       id="top"
       aria-labelledby="hero-heading"
-      className="relative flex min-h-[calc(100svh-64px)] md:min-h-[calc(100svh-72px)] flex-col justify-between pt-3 pb-4 md:pt-5 md:pb-5"
+      className="relative z-10 flex min-h-[100svh] flex-col justify-between pt-[76px] md:pt-[88px] pb-4 md:pb-5"
     >
       <div className="civic-container flex flex-1 flex-col justify-between gap-4 md:gap-5">
-        {/* Upper zone: mobile top 45% sheet; desktop right-of-centre upper two-thirds sheet */}
-        <div className="civic-grid items-start pt-1 md:pt-2">
-          <div className="col-span-4 md:col-start-7 md:col-span-6 lg:col-start-8 lg:col-span-5 flex justify-center md:justify-center">
-            <StaticHeroSheet />
+        <div className="civic-grid items-start pt-1 md:pt-2 min-h-[250px] sm:min-h-[285px] md:min-h-[240px]">
+          <div className="col-span-4 md:col-start-7 md:col-span-6 lg:col-start-8 lg:col-span-5 flex justify-center">
+            {showStaticSheet ? (
+              <StaticHeroSheet />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="w-full max-w-[175px] sm:max-w-[205px] lg:max-w-[230px] aspect-[3/4.24]"
+              />
+            )}
           </div>
         </div>
 
-        {/* Lower zone: Headline columns 1-8 bottom-left, Support + CTA columns 9-12 aligned to last baseline */}
         <div className="civic-grid items-end gap-y-5 pb-1">
           <div className="col-span-4 md:col-span-7 lg:col-span-8">
             <h1
+              ref={headingRef}
               id="hero-heading"
               className="font-display text-[clamp(3rem,7.2vw,7.5rem)] leading-[0.95] tracking-[-0.03em] text-[var(--text)]"
               style={{
@@ -80,7 +189,10 @@ export function HeroSection({ onOpenComingSoon }: HeroSectionProps) {
             </h1>
           </div>
 
-          <div className="col-span-4 md:col-start-8 md:col-span-5 lg:col-start-9 lg:col-span-4 flex flex-col gap-4 pb-0.5">
+          <div
+            ref={supportRef}
+            className="col-span-4 md:col-start-8 md:col-span-5 lg:col-start-9 lg:col-span-4 flex flex-col gap-4 pb-0.5"
+          >
             <p className="text-[0.9rem] md:text-base leading-[1.52] text-[var(--muted)] max-w-[38ch]">
               Describe the problem in your own words. See which department
               handles it, how urgent it looks, how long it may take, and what
@@ -111,8 +223,7 @@ export function HeroSection({ onOpenComingSoon }: HeroSectionProps) {
         </div>
       </div>
 
-      {/* Bottom hairline + dual metadata cues */}
-      <div className="civic-container mt-4 md:mt-5">
+      <div ref={footerCueRef} className="civic-container mt-4 md:mt-5">
         <div className="border-t border-[var(--rule)] pt-3 flex items-start justify-between gap-4 text-xs sm:text-[0.8125rem] text-[var(--muted)]">
           <span>40 departments</span>
 
@@ -120,8 +231,13 @@ export function HeroSection({ onOpenComingSoon }: HeroSectionProps) {
             <span>Scroll to follow one complaint</span>
             <span
               aria-hidden="true"
-              className="mt-0.5 inline-block h-[40px] w-px bg-[var(--accent)] shrink-0"
-            />
+              className="mt-0.5 relative inline-block h-[40px] w-px bg-[var(--rule-strong)] shrink-0 overflow-hidden"
+            >
+              <span
+                ref={lineLoopRef}
+                className="absolute inset-0 bg-[var(--accent)] block"
+              />
+            </span>
           </div>
         </div>
       </div>

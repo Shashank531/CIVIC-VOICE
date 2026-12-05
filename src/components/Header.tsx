@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { CivicVoiceLogo } from "@/components/CivicVoiceLogo";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ThemeToggleButton2 } from "@/components/skiper/skiper4";
 import type { ComingSoonPayload } from "@/components/ComingSoonModal";
+import { cn } from "@/lib/utils";
 
 interface HeaderProps {
   onOpenComingSoon: (payload: ComingSoonPayload) => void;
@@ -11,8 +12,31 @@ interface HeaderProps {
 
 export function Header({ onOpenComingSoon }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const lastYRef = useRef(0);
 
-  // Close mobile drawer on Escape
+  useEffect(() => {
+    lastYRef.current = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastYRef.current;
+      setScrolled(y > 24);
+
+      if (menuOpen || y <= 88) {
+        setHidden(false);
+      } else if (delta > 6) {
+        setHidden(true);
+      } else if (delta < -4) {
+        setHidden(false);
+      }
+      lastYRef.current = y;
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [menuOpen]);
+
   useEffect(() => {
     if (!menuOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -23,7 +47,16 @@ export function Header({ onOpenComingSoon }: HeaderProps) {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--rule)] bg-[var(--bg)]/95 backdrop-blur-xs">
+    <header
+      className={cn(
+        "fixed top-0 inset-x-0 z-30 border-b transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "focus-within:translate-y-0",
+        hidden ? "-translate-y-full" : "translate-y-0",
+        scrolled
+          ? "border-[var(--rule)] bg-[var(--bg)]/94 backdrop-blur-xs"
+          : "border-[var(--rule)]/75 bg-[var(--bg)]/88",
+      )}
+    >
       <div className="civic-container flex h-16 md:h-[72px] items-center justify-between gap-4">
         <a
           href="#top"
@@ -33,7 +66,6 @@ export function Header({ onOpenComingSoon }: HeaderProps) {
           <CivicVoiceLogo size="sm" />
         </a>
 
-        {/* Desktop navigation */}
         <nav
           aria-label="Primary"
           className="hidden md:flex items-center gap-5 lg:gap-7 text-sm font-medium text-[var(--muted)] whitespace-nowrap"
@@ -58,7 +90,6 @@ export function Header({ onOpenComingSoon }: HeaderProps) {
           </a>
         </nav>
 
-        {/* Actions */}
         <div className="flex items-center gap-2.5 lg:gap-3 shrink-0">
           <ThemeToggleButton2 className="size-9 p-1.5 shrink-0" />
 
@@ -104,7 +135,6 @@ export function Header({ onOpenComingSoon }: HeaderProps) {
         </div>
       </div>
 
-      {/* Mobile navigation drawer */}
       {menuOpen && (
         <div
           id="mobile-nav-panel"

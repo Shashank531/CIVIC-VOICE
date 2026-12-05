@@ -1,23 +1,34 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
+import { useScroll } from "framer-motion";
 import { LinePath } from "@/components/skiper/skiper19";
+import { usePrefersReducedMotion } from "@/hooks/useMediaPreferences";
 
 export function HowItWorksSection() {
   const sampleFieldId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
+  const reducedMotion = usePrefersReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start 0.78", "end 0.85"],
+  });
 
   return (
     <section
+      ref={sectionRef}
       id="how-it-works"
       aria-labelledby="how-it-works-heading"
-      className="section-spacer relative overflow-x-clip py-8 md:py-16 min-h-[160vh] md:min-h-[210vh]"
+      className="section-spacer relative z-10 overflow-x-clip py-8 md:py-16 min-h-[160vh] md:min-h-[215vh]"
     >
-      {/* Background scroll-drawn red line from Skiper 19 */}
+      {/* Background scroll-drawn red line from Skiper 19, driven strictly by this section's scroll */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex justify-center overflow-hidden z-0"
       >
         <LinePath
-          staticComplete
-          className="h-full w-auto max-w-none opacity-20 md:opacity-25 translate-y-8"
+          scrollYProgress={scrollYProgress}
+          staticComplete={reducedMotion}
+          className="h-full w-auto max-w-none opacity-25 md:opacity-30 translate-y-8"
         />
       </div>
 
@@ -26,7 +37,7 @@ export function HowItWorksSection() {
           How Civic Voice works
         </h2>
 
-        <div className="space-y-24 md:space-y-40">
+        <div className="space-y-24 md:space-y-44">
           {/* Step 01 — Left */}
           <article className="civic-grid items-start gap-y-6">
             <div className="col-span-4 md:col-span-6">
@@ -43,7 +54,6 @@ export function HowItWorksSection() {
                 Plain English. No forms to decode.
               </p>
 
-              {/* Real HTML UI fragment: ruled typing field */}
               <div className="mt-6 border border-[var(--rule-strong)] bg-[var(--surface)] p-5 sm:p-6">
                 <label
                   htmlFor={sampleFieldId}
@@ -79,7 +89,6 @@ export function HowItWorksSection() {
                 The system reads for the problem, the place and the delay.
               </p>
 
-              {/* Real HTML UI fragment: underlined entities */}
               <div className="mt-6 border border-[var(--rule-strong)] bg-[var(--surface)] p-5 sm:p-6 space-y-4">
                 <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
                   Extracted signals
@@ -131,7 +140,6 @@ export function HowItWorksSection() {
                 You see where it belongs and what to expect.
               </p>
 
-              {/* Real HTML UI fragment: mini result */}
               <div className="mt-6 border border-[var(--rule-strong)] bg-[var(--surface)] p-5 sm:p-6">
                 <dl className="divide-y divide-[var(--rule)] text-sm">
                   <div className="flex items-baseline justify-between gap-4 py-2.5">
