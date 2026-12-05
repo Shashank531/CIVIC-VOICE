@@ -1,4 +1,5 @@
 import { CivicVoiceLogo } from "@/components/CivicVoiceLogo";
+import { PrimaryButton } from "@/components/PrimaryButton";
 import { CrowdCanvas } from "@/components/skiper/skiper39";
 import type { ComingSoonPayload } from "@/components/ComingSoonModal";
 
@@ -10,38 +11,62 @@ export function CrowdFooterSection({
   onOpenComingSoon,
 }: CrowdFooterSectionProps) {
   return (
-    <div className="section-spacer">
-      {/* Section 8: Crowd stage resting directly on the footer top hairline */}
+    <div className="section-spacer min-h-[100svh] border-t border-[var(--rule)] bg-[var(--bg)] flex flex-col justify-between pt-20 md:pt-28">
+      {/* Section 8: Closing human statement (+ optional crowd sprite when supplied) */}
       <section aria-labelledby="crowd-heading" className="relative">
-        <div className="civic-container pb-6 md:pb-8">
-          <h2
-            id="crowd-heading"
-            className="font-display text-[clamp(2rem,4.2vw,3.75rem)] leading-[1.06] tracking-[-0.025em] text-[var(--text)] max-w-[18ch]"
-            style={{ fontVariationSettings: '"opsz" 144, "wght" 450' }}
-          >
-            Every complaint comes from a person.
-          </h2>
+        <div className="civic-container pb-10 md:pb-12">
+          <div className="civic-grid items-end gap-y-8">
+            <div className="col-span-4 md:col-span-8">
+              <h2
+                id="crowd-heading"
+                className="font-display text-[clamp(2.25rem,4.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em] text-[var(--text)] max-w-[16ch]"
+                style={{ fontVariationSettings: '"opsz" 144, "wght" 450' }}
+              >
+                Every complaint comes from a person.
+              </h2>
+            </div>
+
+            <div className="col-span-4 md:col-start-9 md:col-span-4 flex flex-col sm:flex-row md:flex-col lg:flex-row md:items-start lg:items-center gap-4 md:justify-end">
+              <PrimaryButton
+                type="button"
+                onClick={() =>
+                  onOpenComingSoon({
+                    actionLabel: "File a complaint",
+                    targetPath: "/file",
+                  })
+                }
+              >
+                File a complaint
+              </PrimaryButton>
+              <a
+                href="#how-it-works"
+                className="text-sm font-medium text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-4 hover:decoration-[var(--accent)] hover:text-[var(--accent)] transition-colors py-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+              >
+                See how it works
+              </a>
+            </div>
+          </div>
         </div>
 
-        <div className="relative h-[220px] sm:h-[280px] md:h-[320px] w-full overflow-hidden">
-          {__HAS_ALL_PEEPS__ && (
+        {__HAS_ALL_PEEPS__ && (
+          <div className="relative h-[220px] sm:h-[260px] md:h-[300px] w-full overflow-hidden">
             <CrowdCanvas
               src="/images/peeps/all-peeps.png"
               rows={15}
               cols={7}
               className="absolute inset-0 h-full w-full"
             />
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* Footer */}
       <footer
         id="about"
-        className="border-t border-[var(--rule-strong)] pt-10 pb-8 md:pt-14 md:pb-10"
+        className="border-t border-[var(--rule-strong)] pt-10 pb-8 md:pt-12 md:pb-10"
       >
         <div className="civic-container">
-          <div className="civic-grid gap-y-10 pb-12 md:pb-16">
+          <div className="civic-grid gap-y-10 pb-10 md:pb-12">
             {/* Student project statement */}
             <div className="col-span-4 md:col-span-5 space-y-5">
               <CivicVoiceLogo size="sm" showDivider />
@@ -52,7 +77,7 @@ export function CrowdFooterSection({
               </p>
             </div>
 
-            {/* Links */}
+            {/* Sections */}
             <div className="col-span-2 md:col-start-7 md:col-span-3">
               <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
                 Explore
@@ -82,6 +107,15 @@ export function CrowdFooterSection({
                     Try it
                   </a>
                 </li>
+              </ul>
+            </div>
+
+            {/* Actions */}
+            <div className="col-span-2 md:col-start-10 md:col-span-3">
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
+                Complaints
+              </p>
+              <ul className="mt-4 space-y-2.5 text-sm text-[var(--text)]">
                 <li>
                   <button
                     type="button"
@@ -124,38 +158,6 @@ export function CrowdFooterSection({
                     See all 40
                   </button>
                 </li>
-              </ul>
-            </div>
-
-            {/* Credits */}
-            <div className="col-span-2 md:col-start-10 md:col-span-3">
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
-                Credits
-              </p>
-              <ul className="mt-4 space-y-2.5 text-sm text-[var(--muted)] leading-relaxed">
-                <li>
-                  Interactive primitives by{" "}
-                  <a
-                    href="https://skiper-ui.com"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-4 hover:text-[var(--accent)]"
-                  >
-                    Skiper UI
-                  </a>
-                </li>
-                <li>
-                  Crowd illustrations by{" "}
-                  <a
-                    href="https://www.openpeeps.com/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-4 hover:text-[var(--accent)]"
-                  >
-                    Open Peeps
-                  </a>
-                </li>
-                <li>Typeset in Fraunces &amp; Inter.</li>
               </ul>
             </div>
           </div>

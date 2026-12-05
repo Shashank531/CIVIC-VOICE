@@ -23,7 +23,6 @@ function createSoftShadowTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d")!;
 
   ctx.clearRect(0, 0, size, size);
-  // Soft rounded-rect radial falloff mimicking soft upper-left key contact shadow
   for (let i = 0; i < 18; i++) {
     const pad = 28 + i * 2.2;
     const alpha = 0.032 * (1 - i / 20);
@@ -73,7 +72,6 @@ export function PaperSheet({
     return () => shadowTex.dispose();
   }, [shadowTex]);
 
-  // Precompute flat base positions so curl deformation stays allocation-free
   const basePositions = useMemo(() => {
     const geo = new THREE.PlaneGeometry(SHEET_W, SHEET_H, SEG_X, SEG_Y);
     const arr = new Float32Array(geo.attributes.position.array);
@@ -82,8 +80,9 @@ export function PaperSheet({
   }, []);
 
   const startTimeRef = useRef<number | null>(null);
+  const hoverStrengthRef = useRef(0);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const group = groupRef.current;
     const mesh = meshRef.current;
     const mat = matRef.current;
@@ -95,19 +94,19 @@ export function PaperSheet({
       startTimeRef.current = state.clock.elapsedTime;
     }
     const elapsed = state.clock.elapsedTime - startTimeRef.current;
-    // Hero entrance: settles from 12 degrees of tilt over 1.2s
+    // Hero entrance settles smoothly from 12 degrees of tilt over 1.2s
     const settleT = Math.min(1, elapsed / 1.2);
     const easeOut = 1 - Math.pow(1 - settleT, 3);
     sceneState.heroSettled = easeOut;
 
     const storyBlend = sceneState.storyBlend;
-    const p = sceneState.storyProgress;
+    const p = sceneState.dampedProgress;
     const exit = sceneState.heroExit;
 
     const maxScaleDesktop = Math.min(
-      0.64,
-      (viewport.height * 0.43) / SHEET_H,
-      (viewport.width * 0.35) / SHEET_W,
+      0.74,
+      (viewport.height * 0.56) / SHEET_H,
+      (viewport.width * 0.36) / SHEET_W,
     );
     const maxScaleMobile = Math.min(
       0.41,
@@ -115,72 +114,97 @@ export function PaperSheet({
       (viewport.width * 0.56) / SHEET_W,
     );
     const heroScale = isMobile ? maxScaleMobile : maxScaleDesktop;
-    const heroX = isMobile ? 0.0 : viewport.width * 0.24;
+    const heroX = isMobile ? 0.0 : viewport.width * 0.25;
     const heroY = isMobile
       ? viewport.height * 0.23
-      : viewport.height * 0.16;
+      : viewport.height * 0.02;
 
     const heroTiltZ = THREE.MathUtils.lerp(
       THREE.MathUtils.degToRad(12),
-      THREE.MathUtils.degToRad(-2.2),
+      THREE.MathUtils.degToRad(-2.0),
       easeOut,
     );
     const heroTiltY = THREE.MathUtils.lerp(
       THREE.MathUtils.degToRad(-12),
-      THREE.MathUtils.degToRad(-5.5),
+      THREE.MathUtils.degToRad(-5.0),
       easeOut,
     );
     const heroTiltX = THREE.MathUtils.lerp(
       THREE.MathUtils.degToRad(6),
-      THREE.MathUtils.degToRad(2),
+      THREE.MathUtils.degToRad(1.8),
       easeOut,
     );
 
-    // Drift up and out when scrolling through Section 2 ("The problem")
-    const driftY = exit * 5.2;
-
-    // Position blend between Hero state and Story state (centered at 0,0,0 in story)
-    const targetX = THREE.MathUtils.lerp(heroX, 0, storyBlend);
-    const targetY = THREE.MathUtils.lerp(heroY + driftY, 0, storyBlend);
-    const targetScale = THREE.MathUtils.lerp(heroScale, 1.0, storyBlend);
-
-    const idleHoverY =
-      Math.sin(state.clock.elapsedTime * 0.9) * 0.035 * (1 - storyBlend);
-    const px = sceneState.pointerX * 0.06 * (1 - storyBlend);
-    const py = sceneState.pointerY * 0.04 * (1 - storyBlend);
-
-    group.position.set(targetX + px, targetY + idleHoverY + py, 0);
-    group.scale.setScalar(targetScale);
-
-    // Rotation settles smoothly to face camera in Story 0..0.18
-    group.rotation.z = THREE.MathUtils.lerp(heroTiltZ, 0, storyBlend);
-    group.rotation.y = THREE.MathUtils.lerp(
-      heroTiltY + sceneState.pointerX * 0.04,
-      sceneState.pointerX * 0.025,
-      storyBlend,
+    // Only apply pointer tilt when cursor is actually near the sheet
+    const pointerLocalDist = Math.hypot(
+      sceneState.pointerX * (viewport.width * 0.5) - group.position.x,
+      sceneState.pointerY * (viewport.height * 0.5) - group.position.y,
     );
-    group.rotation.x = THREE.MathUtils.lerp(
-      heroTiltX - sceneState.pointerY * 0.03,
-      -sceneState.pointerY * 0.02,
-      storyBlend,
+    const isNearSheet = sceneState.pointerActive > 0.1 && pointerLocalDist < 2.2;
+    const dt = Math.min(delta, 0.05);
+    hoverStrengthRef.current = THREE.MathUtils.lerp(
+      hoverStrengthRef.current,
+      isNearSheet ? 1 : 0,
+      1 - Math.exp(-7 * dt),
     );
+    const h = hoverStrengthRef.current;
 
-    // Opacity: crisp during Hero and Story 0..0.16, fades cleanly over 0.16..0.24 before particles lift
+    let targetX = 0;
+    let targetY = 0;
+    let targetZ = 0;
+    let targetScale = 1;
+    let rotZ = 0;
+    let rotY = 0;
+    let rotX = 0;
     let opacity = 1;
-    if (storyBlend < 0.5) {
-      opacity = Math.max(0, 1 - Math.max(0, exit - 0.55) / 0.35);
+
+    if (storyBlend < 0.03) {
+      // Hero / Problem exit phase: sheet drifts up smoothly as you scroll into Section 2
+      const driftY = exit * 4.2;
+      const idleHoverY = Math.sin(state.clock.elapsedTime * 0.85) * 0.03;
+      targetX = heroX;
+      targetY = heroY + driftY + idleHoverY;
+      targetZ = 0;
+      targetScale = heroScale;
+      rotZ = heroTiltZ;
+      rotY = heroTiltY + sceneState.pointerX * 0.06 * h;
+      rotX = heroTiltX - sceneState.pointerY * 0.045 * h;
+      opacity = Math.max(0, 1 - Math.max(0, exit - 0.35) / 0.35);
     } else {
-      opacity = 1 - THREE.MathUtils.smoothstep(p, 0.16, 0.24);
+      // Section 3 Story entrance: rises smoothly forward out of depth (never jumps down from top!)
+      const enterT = THREE.MathUtils.smoothstep(storyBlend, 0.03, 0.72);
+      const enterEase = 1 - Math.pow(1 - enterT, 3);
+      targetX = 0;
+      targetY = THREE.MathUtils.lerp(-0.45, 0, enterEase);
+      targetZ = THREE.MathUtils.lerp(-1.8, 0, enterEase);
+      targetScale = THREE.MathUtils.lerp(0.84, 1.0, enterEase);
+      rotZ = THREE.MathUtils.lerp(THREE.MathUtils.degToRad(3.5), 0, enterEase);
+      rotY = sceneState.pointerX * 0.03 * h;
+      rotX = THREE.MathUtils.lerp(THREE.MathUtils.degToRad(6), 0, enterEase) - sceneState.pointerY * 0.025 * h;
+      // Fades cleanly over 0.16..0.24 as letters lift off as particles
+      opacity = enterEase * (1 - THREE.MathUtils.smoothstep(p, 0.16, 0.24));
     }
-    opacity *= storyBlend > 0.05 ? Math.min(1, (storyBlend - 0.05) / 0.25) : 1;
+
+    const damp = 1 - Math.exp(-10 * dt);
+    group.position.x = THREE.MathUtils.lerp(group.position.x, targetX, damp);
+    group.position.y = THREE.MathUtils.lerp(group.position.y, targetY, damp);
+    group.position.z = THREE.MathUtils.lerp(group.position.z, targetZ, damp);
+    group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, damp));
+
+    group.rotation.z = THREE.MathUtils.lerp(group.rotation.z, rotZ, damp);
+    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, rotY, damp);
+    group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, rotX, damp);
 
     group.visible = opacity > 0.01;
     mat.opacity = opacity;
     edgeMat.opacity = opacity;
     shadowMat.opacity = (isDark ? 0.38 : 0.22) * opacity;
 
-    // Subtle paper curl along 80x112 vertices (skip recompute when invisible)
-    const curlAmp = THREE.MathUtils.lerp(0.06, 0.2, storyBlend * (1 - Math.min(1, p / 0.2)));
+    const curlAmp = THREE.MathUtils.lerp(
+      0.06,
+      0.2,
+      storyBlend * (1 - Math.min(1, p / 0.22)),
+    );
     if (group.visible && curlAmp > 0.002) {
       const posAttr = mesh.geometry.attributes.position as THREE.BufferAttribute;
       const arr = posAttr.array as Float32Array;
@@ -200,7 +224,6 @@ export function PaperSheet({
 
   return (
     <group ref={groupRef}>
-      {/* Main matte paper surface (3 x 4.24, 80x112 segments) */}
       <mesh ref={meshRef}>
         <planeGeometry args={[SHEET_W, SHEET_H, SEG_X, SEG_Y]} />
         <meshStandardMaterial
@@ -215,7 +238,6 @@ export function PaperSheet({
         />
       </mesh>
 
-      {/* Thin paper edge thickness backing placed cleanly behind z=0 */}
       <mesh ref={edgeRef} position={[0, 0, -0.022]}>
         <boxGeometry args={[SHEET_W * 0.996, SHEET_H * 0.996, 0.018]} />
         <meshStandardMaterial
@@ -227,7 +249,6 @@ export function PaperSheet({
         />
       </mesh>
 
-      {/* Soft upper-left directional contact shadow */}
       <mesh position={[0.18, -0.22, -0.32]}>
         <planeGeometry args={[SHEET_W * 1.48, SHEET_H * 1.38]} />
         <meshBasicMaterial

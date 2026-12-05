@@ -14,7 +14,7 @@ function StaticHeroSheet() {
   return (
     <figure
       aria-label="Sample complaint paper sheet"
-      className="relative w-full max-w-[175px] sm:max-w-[205px] lg:max-w-[230px] xl:max-w-[260px] aspect-[3/4.24] rounded-[3px] bg-[var(--paper)] text-[var(--paper-ink)] border border-[var(--rule-strong)] shadow-[0_22px_50px_-24px_rgba(12,18,12,0.22)] p-4 sm:p-5 lg:p-6 flex flex-col justify-between select-none"
+      className="relative w-full max-w-[175px] sm:max-w-[205px] lg:max-w-[260px] aspect-[3/4.24] rounded-[3px] bg-[var(--paper)] text-[var(--paper-ink)] border border-[var(--rule-strong)] shadow-[0_22px_50px_-24px_rgba(12,18,12,0.22)] p-4 sm:p-5 lg:p-6 flex flex-col justify-between select-none"
     >
       <div className="flex items-center justify-between border-b border-black/12 pb-2 text-[9px] sm:text-[10px] font-medium uppercase tracking-[0.12em] text-black/55">
         <span>Citizen Submission</span>
@@ -46,6 +46,11 @@ function StaticHeroSheet() {
   );
 }
 
+/**
+ * Hero layout:
+ * - Desktop: Minimalist asymmetric balance — Headline + Support + CTAs cleanly in the upper-left / left column (eliminating the empty top-left void), 3D paper sheet balanced on the right.
+ * - Mobile: Sheet in the top 42%, headline + support + full-width button below.
+ */
 export function HeroSection({
   onOpenComingSoon,
   showStaticSheet,
@@ -84,7 +89,7 @@ export function HeroSection({
           mask: "lines",
         });
 
-        const tl = gsap.timeline({ delay: 0.12 });
+        const tl = gsap.timeline({ delay: 0.1 });
         tl.from(
           split.lines,
           {
@@ -107,7 +112,7 @@ export function HeroSection({
               ease: "power2.out",
               clearProps: "transform,opacity",
             },
-            0.42,
+            0.38,
           );
         }
 
@@ -120,7 +125,7 @@ export function HeroSection({
               ease: "power2.out",
               clearProps: "opacity",
             },
-            0.55,
+            0.52,
           );
         }
       });
@@ -153,28 +158,28 @@ export function HeroSection({
       ref={sectionRef}
       id="top"
       aria-labelledby="hero-heading"
-      className="relative z-10 flex min-h-[100svh] flex-col justify-between pt-[76px] md:pt-[88px] pb-4 md:pb-5"
+      className="relative z-10 flex min-h-[100svh] flex-col justify-between pt-[84px] md:pt-[104px] pb-4 md:pb-6"
     >
-      <div className="civic-container flex flex-1 flex-col justify-between gap-4 md:gap-5">
-        <div className="civic-grid items-start pt-1 md:pt-2 min-h-[250px] sm:min-h-[285px] md:min-h-[240px]">
-          <div className="col-span-4 md:col-start-7 md:col-span-6 lg:col-start-8 lg:col-span-5 flex justify-center">
+      <div className="civic-container flex flex-1 flex-col justify-center">
+        <div className="civic-grid items-center gap-y-6">
+          {/* Mobile top sheet slot; Desktop right slot (cols 8-12) */}
+          <div className="col-span-4 md:col-start-8 md:col-span-5 md:order-2 flex justify-center md:justify-end">
             {showStaticSheet ? (
               <StaticHeroSheet />
             ) : (
               <div
                 aria-hidden="true"
-                className="w-full max-w-[175px] sm:max-w-[205px] lg:max-w-[230px] aspect-[3/4.24]"
+                className="w-full max-w-[175px] sm:max-w-[205px] lg:max-w-[260px] aspect-[3/4.24]"
               />
             )}
           </div>
-        </div>
 
-        <div className="civic-grid items-end gap-y-5 pb-1">
-          <div className="col-span-4 md:col-span-7 lg:col-span-8">
+          {/* Minimalist upper/left editorial stack (cols 1-7) */}
+          <div className="col-span-4 md:col-start-1 md:col-span-7 md:order-1 flex flex-col gap-6 md:gap-8">
             <h1
               ref={headingRef}
               id="hero-heading"
-              className="font-display text-[clamp(3rem,7.2vw,7.5rem)] leading-[0.95] tracking-[-0.03em] text-[var(--text)]"
+              className="font-display text-[clamp(3rem,6.6vw,6.8rem)] leading-[0.95] tracking-[-0.03em] text-[var(--text)]"
               style={{
                 fontVariationSettings: '"opsz" 144, "wght" 450',
               }}
@@ -187,44 +192,44 @@ export function HeroSection({
                 </em>
               </span>
             </h1>
-          </div>
 
-          <div
-            ref={supportRef}
-            className="col-span-4 md:col-start-8 md:col-span-5 lg:col-start-9 lg:col-span-4 flex flex-col gap-4 pb-0.5"
-          >
-            <p className="text-[0.9rem] md:text-base leading-[1.52] text-[var(--muted)] max-w-[38ch]">
-              Describe the problem in your own words. See which department
-              handles it, how urgent it looks, how long it may take, and what
-              the policy says.
-            </p>
+            <div
+              ref={supportRef}
+              className="flex flex-col gap-5 max-w-[44ch]"
+            >
+              <p className="text-[0.9375rem] md:text-base leading-[1.58] text-[var(--muted)]">
+                Describe the problem in your own words. See which department
+                handles it, how urgent it looks, how long it may take, and what
+                the policy says.
+              </p>
 
-            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4">
-              <PrimaryButton
-                onClick={() =>
-                  onOpenComingSoon({
-                    actionLabel: "File a complaint",
-                    targetPath: "/file",
-                  })
-                }
-                className="w-full sm:w-auto"
-              >
-                File a complaint
-              </PrimaryButton>
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-5">
+                <PrimaryButton
+                  onClick={() =>
+                    onOpenComingSoon({
+                      actionLabel: "File a complaint",
+                      targetPath: "/file",
+                    })
+                  }
+                  className="w-full sm:w-auto"
+                >
+                  File a complaint
+                </PrimaryButton>
 
-              <a
-                href="#how-it-works"
-                className="inline-flex min-h-[40px] items-center justify-center sm:justify-start text-[0.9375rem] font-medium text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-[6px] transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
-              >
-                See how it works
-              </a>
+                <a
+                  href="#how-it-works"
+                  className="inline-flex min-h-[40px] items-center justify-center sm:justify-start text-[0.9375rem] font-medium text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-[6px] transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+                >
+                  See how it works
+                </a>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div ref={footerCueRef} className="civic-container mt-4 md:mt-5">
-        <div className="border-t border-[var(--rule)] pt-3 flex items-start justify-between gap-4 text-xs sm:text-[0.8125rem] text-[var(--muted)]">
+      <div ref={footerCueRef} className="civic-container mt-4 md:mt-6">
+        <div className="border-t border-[var(--rule)] pt-3.5 flex items-start justify-between gap-4 text-xs sm:text-[0.8125rem] text-[var(--muted)]">
           <span>40 departments</span>
 
           <div className="flex items-start gap-3 text-right">

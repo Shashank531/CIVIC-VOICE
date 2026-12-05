@@ -12,10 +12,6 @@ interface CivicSceneCanvasProps {
   onWebGLError?: () => void;
 }
 
-/**
- * Orchestrates exact camera path, view-offset framing (so text columns never overlap the 3D scene),
- * and smooth upper-left soft key light + cool fill lighting across Hero and Story.
- */
 function SceneDirector({
   isDark,
   isMobile,
@@ -33,18 +29,21 @@ function SceneDirector({
     };
   }, [camera]);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const damp = 1 - Math.exp(-10 * dt);
+
+    // Smoothly damp scroll progress so rapid wheel flicks glide gracefully
+    sceneState.dampedProgress = THREE.MathUtils.lerp(
+      sceneState.dampedProgress,
+      sceneState.storyProgress,
+      1 - Math.exp(-12 * dt),
+    );
+
     const cam = camera as THREE.PerspectiveCamera;
-    const p = sceneState.storyProgress;
+    const p = sceneState.dampedProgress;
     const blend = sceneState.storyBlend;
 
-    // Camera stops from specification:
-    // 0 - .18: (0, 0, 8)
-    // .18 - .35: (-1.2, .3, 7)
-    // .35 - .52: (0, .5, 10)
-    // .52 - .72: (0, 4.5, 8)
-    // .72 - .86: hold (0, 4.5, 8)
-    // .86 - 1.0: (0, -1, 11) looking up
     let tx = 0;
     let ty = 0;
     let tz = 8;
@@ -95,10 +94,9 @@ function SceneDirector({
     );
     lookVec.set(0, THREE.MathUtils.lerp(0, ly, blend), 0);
 
-    cam.position.lerp(posVec, 0.14);
+    cam.position.lerp(posVec, damp);
     cam.lookAt(lookVec);
 
-    // Move story scene aside with camera.setViewOffset so 360px chapter column never overlaps ring/clusters/dome
     if (blend > 0.04) {
       const offX = isMobile ? 0 : -size.width * 0.185 * blend;
       const offY = isMobile ? size.height * 0.2 * blend : 0;
@@ -112,15 +110,11 @@ function SceneDirector({
   return (
     <>
       <ambientLight intensity={isDark ? 1.45 : 2.15} />
-
-      {/* Large soft key light from upper-left */}
       <directionalLight
         position={[-4.5, 5.5, 8.0]}
         intensity={isDark ? 1.85 : 2.55}
         color={isDark ? "#F5F4FB" : "#FFFDF9"}
       />
-
-      {/* Weak cool fill light */}
       <directionalLight
         position={[5.0, -2.0, 5.0]}
         intensity={isDark ? 0.55 : 0.72}
@@ -157,8 +151,13 @@ export default function CivicSceneCanvas({
     const onPointerMove = (e: PointerEvent) => {
       sceneState.pointerX = (e.clientX / window.innerWidth) * 2 - 1;
       sceneState.pointerY = -(e.clientY / window.innerHeight) * 2 + 1;
+      sceneState.pointerActive = 1;
+    };
+    const onPointerLeave = () => {
+      sceneState.pointerActive = 0;
     };
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("mouseleave", onPointerLeave);
 
     let rafId = 0;
     const checkActive = () => {
@@ -172,6 +171,7 @@ export default function CivicSceneCanvas({
     return () => {
       alive = false;
       window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("mouseleave", onPointerLeave);
       cancelAnimationFrame(rafId);
     };
   }, []);
@@ -189,7 +189,7 @@ export default function CivicSceneCanvas({
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 z-[5] transition-opacity duration-300 ${
+      className={`pointer-events-none fixed inset-0 z-[5] transition-opacity duration-500 ${
         active ? "opacity-100" : "opacity-0"
       }`}
     >

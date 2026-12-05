@@ -8,7 +8,11 @@ import { StorySection } from "@/components/StorySection";
 import { AnswerSlipSection } from "@/components/AnswerSlipSection";
 import { HowItWorksSection } from "@/components/HowItWorksSection";
 import { DepartmentsSection } from "@/components/DepartmentsSection";
-import { TryItSection } from "@/components/TryItSection";
+import {
+  TryItSection,
+  type TryDraftPreset,
+} from "@/components/TryItSection";
+import type { Department } from "@/data/departments";
 import { CrowdFooterSection } from "@/components/CrowdFooterSection";
 import {
   ComingSoonModal,
@@ -35,6 +39,7 @@ function CivicVoicePage() {
   const [webglOk, setWebglOk] = useState(detectWebGLSupport);
   const [sceneReady, setSceneReady] = useState(false);
   const [comingSoon, setComingSoon] = useState<ComingSoonPayload | null>(null);
+  const [tryDraft, setTryDraft] = useState<TryDraftPreset | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
   const enable3D = webglOk && !reducedMotion;
@@ -79,6 +84,15 @@ function CivicVoicePage() {
     }
   };
 
+  const handleTryDepartment = (dept: Department) => {
+    setTryDraft((prev) => ({
+      text: `Issue regarding ${dept.name}: ${dept.description.charAt(0).toLowerCase()}${dept.description.slice(1)}`,
+      deptId: dept.id,
+      key: (prev?.key ?? 0) + 1,
+    }));
+    handleJumpTo("#try-it");
+  };
+
   return (
     <div className="relative min-h-screen bg-[var(--bg)] text-[var(--text)]">
       <a href="#main-content" className="skip-link">
@@ -113,8 +127,15 @@ function CivicVoicePage() {
         <StorySection enable3D={enable3D} onJumpTo={handleJumpTo} />
         <AnswerSlipSection />
         <HowItWorksSection />
-        <DepartmentsSection onOpenComingSoon={setComingSoon} />
-        <TryItSection onOpenComingSoon={setComingSoon} />
+        <DepartmentsSection
+          onOpenComingSoon={setComingSoon}
+          onTryDepartment={handleTryDepartment}
+        />
+        <TryItSection
+          enable3D={enable3D}
+          draftPreset={tryDraft}
+          onOpenComingSoon={setComingSoon}
+        />
         <CrowdFooterSection onOpenComingSoon={setComingSoon} />
       </main>
 

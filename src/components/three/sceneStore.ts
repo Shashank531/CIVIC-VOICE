@@ -18,11 +18,15 @@ export const sceneState = {
   canvasActive: true,
   /** Section 3 story progress 0..1 */
   storyProgress: 0,
-  /** Blend factor: 0 = Hero stage, 1 = Section 3 story stage */
+  /** Smoothly damped Section 3 progress rendered in shaders/camera */
+  dampedProgress: 0,
+  /** Blend factor: 0 = Hero/Problem stage, 1 = Section 3 story stage */
   storyBlend: 0,
-  /** Normalized cursor position -1..1 for subtle parallax & particle repulsion */
+  /** Normalized cursor coordinates -1..1 (viewport space) */
   pointerX: 0,
   pointerY: 0,
+  /** 1 only when pointer is actively over the viewport & near 3D subject, else 0 */
+  pointerActive: 0,
   /** Smoothly projected 2D coordinates for the 4 ring answer labels (.72 - .86) */
   labels: [
     { x: 0, y: 0, visible: false, anchorX: 0, anchorY: 0 },

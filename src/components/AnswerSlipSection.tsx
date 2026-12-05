@@ -1,54 +1,180 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/scrollSetup";
+import { DEPARTMENTS } from "@/data/departments";
 import { usePrefersReducedMotion } from "@/hooks/useMediaPreferences";
+import { cn } from "@/lib/utils";
 
-function FortyDotRing() {
+interface SlipPreset {
+  id: string;
+  label: string;
+  refCode: string;
+  deptId: number;
+  department: string;
+  urgencyLabel: string;
+  urgencyLevel: number;
+  minDays: number;
+  maxDays: number;
+  expectedTime: string;
+  policyPrefix: string;
+  policyHighlight: string;
+  policySuffix: string;
+}
+
+const SLIP_PRESETS: SlipPreset[] = [
+  {
+    id: "water",
+    label: "Water main",
+    refCode: "Ref. Indore-W14",
+    deptId: 3,
+    department: "Water Supply & Sanitation",
+    urgencyLabel: "High",
+    urgencyLevel: 3,
+    minDays: 8,
+    maxDays: 30,
+    expectedTime: "8 to 30 days",
+    policyPrefix: "The local water authority is expected to ",
+    policyHighlight: "inspect damaged mains",
+    policySuffix: ".",
+  },
+  {
+    id: "power",
+    label: "Fallen wire",
+    refCode: "Ref. Power-D04",
+    deptId: 4,
+    department: "Electricity / Power Distribution",
+    urgencyLabel: "Critical",
+    urgencyLevel: 4,
+    minDays: 1,
+    maxDays: 3,
+    expectedTime: "1 to 3 days",
+    policyPrefix: "Live conductor faults require ",
+    policyHighlight: "immediate feeder isolation and repair",
+    policySuffix: ".",
+  },
+  {
+    id: "pension",
+    label: "Pension delay",
+    refCode: "Ref. EPF-P27",
+    deptId: 27,
+    department: "Pension & Provident Fund",
+    urgencyLabel: "Medium",
+    urgencyLevel: 2,
+    minDays: 15,
+    maxDays: 42,
+    expectedTime: "15 to 42 days",
+    policyPrefix: "Regional accounts offices must ",
+    policyHighlight: "reconcile stalled monthly disbursements",
+    policySuffix: ".",
+  },
+];
+
+function FortyDotRing({
+  activeDeptId,
+  onSelectDot,
+}: {
+  activeDeptId: number;
+  onSelectDot: (deptId: number) => void;
+}) {
+  const [hoveredDeptId, setHoveredDeptId] = useState<number | null>(null);
   const count = 40;
-  const cx = 24;
-  const cy = 24;
-  const r = 18;
+  const cx = 32;
+  const cy = 32;
+  const r = 24;
+  const shownDept = hoveredDeptId
+    ? DEPARTMENTS[hoveredDeptId - 1]
+    : DEPARTMENTS[activeDeptId - 1];
+
   return (
-    <svg
-      width="48"
-      height="48"
-      viewBox="0 0 48 48"
-      role="img"
-      aria-label="Department 3 of 40 highlighted"
-      className="shrink-0"
-    >
-      {Array.from({ length: count }).map((_, i) => {
-        const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
-        const x = cx + Math.cos(angle) * r;
-        const y = cy + Math.sin(angle) * r;
-        const isTarget = i === 2;
-        return (
-          <circle
-            key={i}
-            cx={x}
-            cy={y}
-            r={isTarget ? 2.8 : 1.35}
-            fill={isTarget ? "var(--accent)" : "var(--muted)"}
-            opacity={isTarget ? 1 : 0.62}
-            data-ring-target={isTarget ? "true" : undefined}
-          />
-        );
-      })}
-    </svg>
+    <div className="flex items-center gap-3 shrink-0">
+      <div className="hidden sm:block text-right">
+        <span className="block text-[10px] font-mono uppercase tracking-[0.1em] text-[var(--muted)]">
+          Dept {String(shownDept.id).padStart(2, "0")} / 40
+        </span>
+        <span className="block text-xs text-[var(--text)] whitespace-nowrap">
+          {hoveredDeptId ? shownDept.name : "Interactive ring"}
+        </span>
+      </div>
+      <svg
+        width="64"
+        height="64"
+        viewBox="0 0 64 64"
+        role="img"
+        aria-label={`Department ${activeDeptId} of 40 highlighted`}
+        className="shrink-0"
+      >
+        {Array.from({ length: count }).map((_, i) => {
+          const deptId = i + 1;
+          const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+          const x = cx + Math.cos(angle) * r;
+          const y = cy + Math.sin(angle) * r;
+          const isTarget = deptId === activeDeptId;
+          const isHovered = deptId === hoveredDeptId;
+          return (
+            <g key={deptId}>
+              <circle
+                cx={x}
+                cy={y}
+                r={isTarget || isHovered ? 3.2 : 1.5}
+                fill={
+                  isTarget || isHovered ? "var(--accent)" : "var(--muted)"
+                }
+                opacity={isTarget || isHovered ? 1 : 0.55}
+                data-ring-target={isTarget ? "true" : undefined}
+                className="cursor-pointer transition-all duration-150"
+                onMouseEnter={() => setHoveredDeptId(deptId)}
+                onMouseLeave={() => setHoveredDeptId(null)}
+                onClick={() => onSelectDot(deptId)}
+              />
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 
 export function AnswerSlipSection() {
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [customDeptId, setCustomDeptId] = useState<number | null>(null);
+  const [hoverDay, setHoverDay] = useState<number | null>(null);
+  const [hasEntered, setHasEntered] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = usePrefersReducedMotion();
 
+  const preset = SLIP_PRESETS[selectedIndex];
+  const activeDeptId = customDeptId ?? preset.deptId;
+  const activeDeptName = DEPARTMENTS[activeDeptId - 1].name;
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    if (reducedMotion) {
+      setHasEntered(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setHasEntered(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.12 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [reducedMotion]);
+
   useGSAP(
     () => {
-      if (reducedMotion || !sectionRef.current) return;
+      if (reducedMotion || !hasEntered || !sectionRef.current) return;
 
       const segments = sectionRef.current.querySelectorAll<HTMLElement>(
         "[data-urgency-seg]",
       );
-      const ruler = sectionRef.current.querySelector<HTMLElement>("[data-day-ruler]");
+      const ruler =
+        sectionRef.current.querySelector<HTMLElement>("[data-day-ruler]");
       const highlight = sectionRef.current.querySelector<HTMLElement>(
         "[data-policy-highlight]",
       );
@@ -56,67 +182,49 @@ export function AnswerSlipSection() {
         "[data-ring-target]",
       );
 
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top 68%",
-          once: true,
-        },
-      });
+      const tl = gsap.timeline();
 
       if (targetDot) {
-        tl.from(
+        tl.fromTo(
           targetDot,
-          {
-            scale: 0.4,
-            transformOrigin: "center",
-            duration: 0.45,
-            ease: "back.out(2)",
-          },
+          { scale: 0.4, transformOrigin: "center" },
+          { scale: 1, duration: 0.45, ease: "back.out(2)" },
           0,
         );
       }
 
       if (segments.length) {
-        tl.from(
+        tl.fromTo(
           segments,
-          {
-            scaleX: 0,
-            transformOrigin: "left center",
-            stagger: 0.1,
-            duration: 0.4,
-            ease: "power2.out",
-          },
-          0.15,
+          { scaleX: 0, transformOrigin: "left center" },
+          { scaleX: 1, stagger: 0.08, duration: 0.35, ease: "power2.out" },
+          0.08,
         );
       }
 
       if (ruler) {
-        tl.from(
+        tl.fromTo(
           ruler,
-          {
-            scaleX: 0,
-            transformOrigin: "left center",
-            duration: 0.65,
-            ease: "power3.out",
-          },
-          0.3,
+          { scaleX: 0, transformOrigin: "left center" },
+          { scaleX: 1, duration: 0.55, ease: "power3.out" },
+          0.18,
         );
       }
 
       if (highlight) {
-        tl.from(
+        tl.fromTo(
           highlight,
-          {
-            backgroundSize: "0% 100%",
-            duration: 0.75,
-            ease: "power2.out",
-          },
-          0.48,
+          { backgroundSize: "0% 100%" },
+          { backgroundSize: "100% 100%", duration: 0.6, ease: "power2.out" },
+          0.28,
         );
       }
     },
-    { scope: sectionRef, dependencies: [reducedMotion] },
+    {
+      scope: sectionRef,
+      dependencies: [reducedMotion, hasEntered, selectedIndex],
+      revertOnUpdate: true,
+    },
   );
 
   return (
@@ -138,28 +246,52 @@ export function AnswerSlipSection() {
             </h2>
 
             <div className="border border-[var(--rule-strong)] bg-[var(--surface)] text-[var(--text)]">
-              <div className="flex items-center justify-between border-b border-[var(--rule)] px-6 py-4 sm:px-9">
-                <span className="text-xs text-[var(--muted)]">
-                  Routing slip · Ref. Indore-W14
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)] px-6 py-4 sm:px-9">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-2 text-xs text-[var(--muted)]">
+                    Routing slip · {preset.refCode}
+                  </span>
+                  {SLIP_PRESETS.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedIndex(idx);
+                        setCustomDeptId(null);
+                      }}
+                      className={cn(
+                        "rounded-full border px-3 py-1 text-xs transition-colors cursor-pointer",
+                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
+                        selectedIndex === idx && customDeptId === null
+                          ? "border-[var(--accent)] bg-[var(--tint)] font-medium text-[var(--text)]"
+                          : "border-[var(--rule)] text-[var(--muted)] hover:border-[var(--rule-strong)] hover:text-[var(--text)]",
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
                 <span className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--accent)]">
                   Sample result
                 </span>
               </div>
 
               {/* Row 1: Department */}
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-8 sm:px-9 sm:py-11 border-b border-[var(--rule)] items-center">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-8 sm:px-9 sm:py-10 border-b border-[var(--rule)] items-center">
                 <div className="md:col-span-3 text-xs font-medium uppercase tracking-[0.1em] text-[var(--muted)]">
                   Department
                 </div>
                 <div className="md:col-span-9 flex items-center justify-between gap-6">
                   <p
-                    className="font-display text-[clamp(1.625rem,3vw,2.625rem)] leading-[1.1] tracking-[-0.02em] text-[var(--text)]"
+                    className="font-display text-[clamp(1.625rem,3vw,2.625rem)] leading-[1.1] tracking-[-0.02em] text-[var(--text)] transition-opacity duration-200"
                     style={{ fontVariationSettings: '"opsz" 96, "wght" 460' }}
                   >
-                    Water Supply &amp; Sanitation
+                    {customDeptId ? activeDeptName : preset.department}
                   </p>
-                  <FortyDotRing />
+                  <FortyDotRing
+                    activeDeptId={activeDeptId}
+                    onSelectDot={(id) => setCustomDeptId(id)}
+                  />
                 </div>
               </div>
 
@@ -173,19 +305,21 @@ export function AnswerSlipSection() {
                     className="font-display text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.1] tracking-[-0.02em] text-[var(--accent)]"
                     style={{ fontVariationSettings: '"opsz" 72, "wght" 480' }}
                   >
-                    High
+                    {preset.urgencyLabel}
                   </p>
                   <div
                     className="flex items-center gap-2"
                     role="img"
-                    aria-label="Urgency level 3 of 4"
+                    aria-label={`Urgency level ${preset.urgencyLevel} of 4`}
                   >
                     {[1, 2, 3, 4].map((seg) => (
                       <span
                         key={seg}
-                        data-urgency-seg={seg <= 3 ? "true" : undefined}
+                        data-urgency-seg={
+                          seg <= preset.urgencyLevel ? "true" : undefined
+                        }
                         className={
-                          seg <= 3
+                          seg <= preset.urgencyLevel
                             ? "h-2.5 w-9 bg-[var(--accent)]"
                             : "h-2.5 w-9 border border-[var(--rule-strong)] bg-transparent"
                         }
@@ -201,18 +335,36 @@ export function AnswerSlipSection() {
                   Expected time
                 </div>
                 <div className="md:col-span-9 space-y-4">
-                  <p
-                    className="font-display text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.1] tracking-[-0.02em] text-[var(--text)]"
-                    style={{ fontVariationSettings: '"opsz" 72, "wght" 460' }}
-                  >
-                    8 to 30 days
-                  </p>
+                  <div className="flex flex-wrap items-baseline justify-between gap-4">
+                    <p
+                      className="font-display text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.1] tracking-[-0.02em] text-[var(--text)]"
+                      style={{ fontVariationSettings: '"opsz" 72, "wght" 460' }}
+                    >
+                      {preset.expectedTime}
+                    </p>
+                    {hoverDay !== null && (
+                      <span className="font-mono text-xs text-[var(--accent)] tabular-nums">
+                        Day {hoverDay} checkpoint
+                      </span>
+                    )}
+                  </div>
 
-                  <div className="max-w-[440px]" aria-hidden="true">
+                  <div
+                    className="max-w-[440px] cursor-crosshair"
+                    onMouseMove={(e) => {
+                      const r = e.currentTarget.getBoundingClientRect();
+                      const ratio = Math.max(
+                        0,
+                        Math.min(1, (e.clientX - r.left) / r.width),
+                      );
+                      setHoverDay(Math.round(ratio * 45));
+                    }}
+                    onMouseLeave={() => setHoverDay(null)}
+                  >
                     <div className="relative h-5 border-b border-[var(--rule-strong)] flex items-end justify-between text-[11px] tabular-nums text-[var(--muted)] pb-1">
                       <span>0d</span>
-                      <span>8d</span>
-                      <span>30d</span>
+                      <span>{preset.minDays}d</span>
+                      <span>{preset.maxDays}d</span>
                       <span>45d</span>
                     </div>
                     <div className="relative h-3">
@@ -220,17 +372,23 @@ export function AnswerSlipSection() {
                         data-day-ruler
                         className="absolute top-0 h-1.5 bg-[var(--accent)]"
                         style={{
-                          left: `${(8 / 45) * 100}%`,
-                          width: `${((30 - 8) / 45) * 100}%`,
+                          left: `${(preset.minDays / 45) * 100}%`,
+                          width: `${((preset.maxDays - preset.minDays) / 45) * 100}%`,
                         }}
                       />
+                      {hoverDay !== null && (
+                        <div
+                          className="absolute -top-2 h-5 w-px bg-[var(--text)]"
+                          style={{ left: `${(hoverDay / 45) * 100}%` }}
+                        />
+                      )}
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Row 4: Policy */}
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-10 sm:px-9 sm:py-14 items-start">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-10 sm:px-9 sm:py-12 items-start">
                 <div className="md:col-span-3 pt-1 text-xs font-medium uppercase tracking-[0.1em] text-[var(--muted)]">
                   Policy
                 </div>
@@ -239,20 +397,41 @@ export function AnswerSlipSection() {
                     className="font-display text-[clamp(1.375rem,2.3vw,2rem)] leading-[1.35] tracking-[-0.015em] text-[var(--text)] max-w-[34ch]"
                     style={{ fontVariationSettings: '"opsz" 48, "wght" 430' }}
                   >
-                    The local water authority is expected to{" "}
-                    <mark
-                      data-policy-highlight
-                      className="text-[var(--text)] px-1 py-0.5 rounded-[2px] bg-no-repeat"
-                      style={{
-                        backgroundImage:
-                          "linear-gradient(var(--tint), var(--tint))",
-                        backgroundSize: "100% 100%",
-                        backgroundColor: "transparent",
-                      }}
-                    >
-                      inspect damaged mains
-                    </mark>
-                    .
+                    {customDeptId ? (
+                      <>
+                        Assigned directly to{" "}
+                        <mark
+                          data-policy-highlight
+                          className="text-[var(--text)] px-1 py-0.5 rounded-[2px] bg-no-repeat"
+                          style={{
+                            backgroundImage:
+                              "linear-gradient(var(--tint), var(--tint))",
+                            backgroundSize: "100% 100%",
+                            backgroundColor: "transparent",
+                          }}
+                        >
+                          {activeDeptName}
+                        </mark>
+                        : {DEPARTMENTS[activeDeptId - 1].description}
+                      </>
+                    ) : (
+                      <>
+                        {preset.policyPrefix}
+                        <mark
+                          data-policy-highlight
+                          className="text-[var(--text)] px-1 py-0.5 rounded-[2px] bg-no-repeat"
+                          style={{
+                            backgroundImage:
+                              "linear-gradient(var(--tint), var(--tint))",
+                            backgroundSize: "100% 100%",
+                            backgroundColor: "transparent",
+                          }}
+                        >
+                          {preset.policyHighlight}
+                        </mark>
+                        {preset.policySuffix}
+                      </>
+                    )}
                   </p>
                 </div>
               </div>

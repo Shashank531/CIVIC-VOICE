@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Pause, Play } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Pause, Play } from "lucide-react";
 import { DEPARTMENTS, type Department } from "@/data/departments";
 import type { ComingSoonPayload } from "@/components/ComingSoonModal";
 import { gsap, scrollVelocityStore } from "@/lib/scrollSetup";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 interface DepartmentsSectionProps {
   onOpenComingSoon: (payload: ComingSoonPayload) => void;
+  onTryDepartment?: (dept: Department) => void;
 }
 
 const ROW_ONE = DEPARTMENTS.slice(0, 20);
@@ -15,6 +16,7 @@ const ROW_TWO = DEPARTMENTS.slice(20, 40);
 
 export function DepartmentsSection({
   onOpenComingSoon,
+  onTryDepartment,
 }: DepartmentsSectionProps) {
   const [activeDept, setActiveDept] = useState<Department>(DEPARTMENTS[2]);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
@@ -37,12 +39,15 @@ export function DepartmentsSection({
     userPausedRef.current = userPaused;
   }, [userPaused]);
 
-  // Continuous opposite-direction marquees modulated gently by scroll velocity
+  // Slow, calm, velocity-smoothed dual marquees
   useEffect(() => {
     if (reducedMotion || !sectionRef.current) return;
 
     let offset1 = 0;
-    let offset2 = -50; // start offset so second row begins mid-track moving right
+    let offset2 = -50;
+    let smoothSpeed1 = 1;
+    let smoothSpeed2 = 1;
+    let smoothVelocity = 0;
     let isVisible = false;
 
     const observer = new IntersectionObserver(
@@ -54,20 +59,28 @@ export function DepartmentsSection({
     observer.observe(sectionRef.current);
 
     const tick = (_time: number, deltaMs: number) => {
-      if (!isVisible || userPausedRef.current) return;
+      if (!isVisible) return;
       const dt = Math.min(deltaMs, 50) / 1000;
-      const velBoost =
-        1 + Math.min(2.2, Math.abs(scrollVelocityStore.velocity) * 0.035);
-      const basePctPerSec = 1.65 * velBoost;
+      const damp = 1 - Math.exp(-5 * dt);
 
-      if (pausedRowRef.current !== 1 && track1Ref.current) {
-        offset1 -= basePctPerSec * dt;
+      // Gentle scroll velocity smoothing (no jerky spikes)
+      const targetVel = Math.min(1.4, Math.abs(scrollVelocityStore.velocity) * 0.025);
+      smoothVelocity += (targetVel - smoothVelocity) * damp;
+      const basePctPerSec = 0.28 * (1 + smoothVelocity);
+
+      const target1 = userPausedRef.current || pausedRowRef.current === 1 ? 0 : 1;
+      const target2 = userPausedRef.current || pausedRowRef.current === 2 ? 0 : 1;
+      smoothSpeed1 += (target1 - smoothSpeed1) * damp;
+      smoothSpeed2 += (target2 - smoothSpeed2) * damp;
+
+      if (track1Ref.current && smoothSpeed1 > 0.002) {
+        offset1 -= basePctPerSec * smoothSpeed1 * dt;
         if (offset1 <= -50) offset1 += 50;
         track1Ref.current.style.transform = `translate3d(${offset1.toFixed(4)}%, 0, 0)`;
       }
 
-      if (pausedRowRef.current !== 2 && track2Ref.current) {
-        offset2 += basePctPerSec * dt;
+      if (track2Ref.current && smoothSpeed2 > 0.002) {
+        offset2 += basePctPerSec * smoothSpeed2 * dt;
         if (offset2 >= 0) offset2 -= 50;
         track2Ref.current.style.transform = `translate3d(${offset2.toFixed(4)}%, 0, 0)`;
       }
@@ -122,7 +135,7 @@ export function DepartmentsSection({
               }}
               onClick={() => setActiveDept(dept)}
               className={cn(
-                "text-left font-display text-[clamp(2rem,5vw,4.75rem)] leading-[1.08] tracking-[-0.025em] whitespace-nowrap transition-opacity duration-200 cursor-pointer",
+                "text-left font-display text-[clamp(2rem,5vw,4.75rem)] leading-[1.08] tracking-[-0.025em] whitespace-nowrap transition-all duration-300 cursor-pointer",
                 "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm",
                 isDimmed ? "opacity-25" : "opacity-100",
                 isHovered || isSelected
@@ -153,7 +166,7 @@ export function DepartmentsSection({
       ref={sectionRef}
       id="departments"
       aria-labelledby="departments-heading"
-      className="section-spacer relative z-10 min-h-[75vh] md:min-h-[90vh] flex flex-col justify-center overflow-x-clip"
+      className="section-spacer relative z-10 min-h-[75vh] md:min-h-[85vh] flex flex-col justify-center overflow-x-clip"
     >
       <div className="civic-container mb-8 md:mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--rule)] pb-5">
         <h2
@@ -202,7 +215,7 @@ export function DepartmentsSection({
         </div>
       </div>
 
-      {/* Dual opposite-direction marquee tracks */}
+      {/* Dual slow opposite-direction marquee tracks */}
       <div className="space-y-4 sm:space-y-6 border-y border-[var(--rule)] py-7 sm:py-9 overflow-hidden">
         <div
           className={cn(
@@ -229,21 +242,32 @@ export function DepartmentsSection({
         </div>
       </div>
 
-      {/* Live one-line description readout */}
+      {/* Interactive readout strip with click-to-try link */}
       <div className="civic-container mt-6 md:mt-8">
         <div
           aria-live="polite"
-          className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 text-sm sm:text-base"
+          className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-sm sm:text-base"
         >
-          <p className="font-medium text-[var(--text)]">
-            <span className="mr-2 font-mono text-xs text-[var(--accent)] tabular-nums">
-              {String(activeDept.id).padStart(2, "0")}
-            </span>
-            {activeDept.name}
-          </p>
-          <p className="text-[var(--muted)] sm:text-right">
-            {activeDept.description}
-          </p>
+          <div className="flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-4">
+            <p className="font-medium text-[var(--text)] shrink-0">
+              <span className="mr-2 font-mono text-xs text-[var(--accent)] tabular-nums">
+                {String(activeDept.id).padStart(2, "0")}
+              </span>
+              {activeDept.name}
+            </p>
+            <p className="text-[var(--muted)]">{activeDept.description}</p>
+          </div>
+
+          {onTryDepartment && (
+            <button
+              type="button"
+              onClick={() => onTryDepartment(activeDept)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer shrink-0 self-start md:self-auto"
+            >
+              <span>Test complaint for this dept</span>
+              <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
     </section>

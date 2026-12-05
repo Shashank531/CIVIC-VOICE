@@ -10,7 +10,7 @@ export function HowItWorksSection() {
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ["start 0.78", "end 0.85"],
+    offset: ["start 0.85", "end 0.96"],
   });
 
   return (
@@ -18,17 +18,17 @@ export function HowItWorksSection() {
       ref={sectionRef}
       id="how-it-works"
       aria-labelledby="how-it-works-heading"
-      className="section-spacer relative z-10 overflow-x-clip py-8 md:py-16 min-h-[160vh] md:min-h-[215vh]"
+      className="section-spacer relative z-10 overflow-x-clip pt-8 md:pt-16 pb-20 md:pb-28 min-h-[160vh] md:min-h-[210vh] border-b border-[var(--rule)]"
     >
-      {/* Background scroll-drawn red line from Skiper 19, driven strictly by this section's scroll */}
+      {/* Background scroll-drawn red line reaching continuously to the bottom border rule */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex justify-center overflow-hidden z-0"
+        className="pointer-events-none absolute inset-0 flex justify-center z-0"
       >
         <LinePath
           scrollYProgress={scrollYProgress}
           staticComplete={reducedMotion}
-          className="h-full w-auto max-w-none opacity-25 md:opacity-30 translate-y-8"
+          className="h-full w-full max-w-[1280px] opacity-30 md:opacity-40"
         />
       </div>
 

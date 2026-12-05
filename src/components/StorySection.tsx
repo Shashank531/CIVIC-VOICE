@@ -115,15 +115,7 @@ function StaticChapterVisual({ index }: { index: number }) {
           role="img"
           aria-label="40 department markers on a tilted ring with complaint stream routing to department 3"
         >
-          <ellipse
-            cx={cx}
-            cy={cy}
-            rx={rx}
-            ry={ry}
-            stroke="var(--rule)"
-            strokeWidth="1"
-            fill="none"
-          />
+          <ellipse cx={cx} cy={cy} rx={rx} ry={ry} stroke="var(--rule)" strokeWidth="1" fill="none" />
           {Array.from({ length: total }).map((_, i) => {
             const angle = (i / total) * Math.PI * 2 - Math.PI / 2;
             const x = cx + Math.cos(angle) * rx;
@@ -150,12 +142,7 @@ function StaticChapterVisual({ index }: { index: number }) {
             );
           })}
           <circle cx={cx} cy={cy + 50} r="4" fill="var(--text)" />
-          <text
-            x={cx}
-            y={cy + 68}
-            textAnchor="middle"
-            className="fill-[var(--muted)] text-[10px]"
-          >
+          <text x={cx} y={cy + 68} textAnchor="middle" className="fill-[var(--muted)] text-[10px]">
             Cluster signal → Dept 03 · Water Supply &amp; Sanitation
           </text>
         </svg>
@@ -308,7 +295,6 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
     () => {
       if (!enable3D || !sectionRef.current || !pinnedRef.current) return;
 
-      // Pin the 500vh (350vh mobile) story stage and scrub 0..1 progress
       ScrollTrigger.create({
         trigger: sectionRef.current,
         pin: pinnedRef.current,
@@ -320,13 +306,11 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
           sceneState.storyProgress = p;
           setStoryRatio(p);
 
-          const next =
-            p < 0.28 ? 0 : p < 0.52 ? 1 : p < 0.72 ? 2 : 3;
+          const next = p < 0.28 ? 0 : p < 0.52 ? 1 : p < 0.72 ? 2 : 3;
           setActiveChapter((prev) => (prev !== next ? next : prev));
         },
       });
 
-      // Smoothly ramp storyBlend in on approach so 3D viewOffset and sheet enter cleanly
       gsap.fromTo(
         sceneState,
         { storyBlend: 0 },
@@ -335,14 +319,13 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
           ease: "none",
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: "top 68%",
+            start: "top 80%",
             end: "top top",
-            scrub: true,
+            scrub: 0.4,
           },
         },
       );
 
-      // Pause 3D Canvas cleanly as Section 3 exits so zero particles bleed behind Answer Slip
       ScrollTrigger.create({
         trigger: sectionRef.current,
         start: "top bottom",
@@ -363,14 +346,13 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
     const onScroll = () => {
       if (!sectionRef.current) return;
       const rect = sectionRef.current.getBoundingClientRect();
-      sceneState.canvasActive = rect.bottom > window.innerHeight * 0.72;
+      sceneState.canvasActive = rect.bottom > window.innerHeight * 0.76;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, [enable3D]);
 
-  // Project the 4 hairline-linked ring labels smoothly during .72 - .86
   useEffect(() => {
     if (!enable3D) return;
     let rafId = 0;
@@ -387,12 +369,12 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
           el.style.pointerEvents = "none";
         } else {
           const clampedX = Math.max(
-            vw < 768 ? 16 : 420,
-            Math.min(vw - 220, slot.x),
+            vw < 768 ? 16 : 430,
+            Math.min(vw - 235, slot.x),
           );
           const clampedY = Math.max(
-            76,
-            Math.min(vw < 768 ? vh * 0.52 : vh - 72, slot.y - 20),
+            78,
+            Math.min(vw < 768 ? vh * 0.52 : vh - 72, slot.y - 22),
           );
           el.style.opacity = "1";
           el.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0)`;
@@ -423,8 +405,6 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
     }
   };
 
-  const currentChapter = CHAPTERS[activeChapter];
-
   return (
     <section
       ref={sectionRef}
@@ -443,7 +423,7 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
         {/* Projected 4 hairline labels joining Marker #3 (.72 - .86) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10"
+          className="pointer-events-none absolute inset-0 z-20"
         >
           {RING_LABELS.map((item, idx) => (
             <div
@@ -452,14 +432,14 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
                 labelRefs.current[idx] = el;
               }}
               style={{ opacity: 0 }}
-              className="absolute top-0 left-0 border-l-2 border-[var(--accent)] bg-[var(--surface)]/92 px-3 py-1.5 backdrop-blur-xs transition-opacity duration-200"
+              className="absolute top-0 left-0 border border-[var(--rule-strong)] border-l-2 border-l-[var(--accent)] bg-[var(--surface)]/98 px-3.5 py-2 shadow-sm transition-opacity duration-300"
             >
               <span className="block text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
                 {item.key}
               </span>
               <span
                 className={cn(
-                  "block font-display text-sm leading-tight",
+                  "block font-display text-sm leading-tight mt-0.5",
                   item.accent ? "text-[var(--accent)]" : "text-[var(--text)]",
                 )}
               >
@@ -470,7 +450,7 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
         </div>
 
         {/* Left 4-part clickable progress rail (Desktop) */}
-        <aside className="hidden md:flex fixed-inside absolute left-6 lg:left-8 top-1/2 -translate-y-1/2 z-20 flex-col gap-3">
+        <aside className="hidden md:flex absolute left-6 lg:left-8 top-1/2 -translate-y-1/2 z-20 flex-col gap-3">
           <nav aria-label="Story chapters" className="flex flex-col gap-2.5">
             {CHAPTERS.map((ch, idx) => {
               const isActive = activeChapter === idx;
@@ -510,12 +490,11 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
           </nav>
         </aside>
 
-        {/* Desktop 360px Chapter Column (left side, zero overlap with 3D subject) */}
+        {/* Smooth layered chapter text stack (zero overlap with 3D subject) */}
         <div className="civic-container relative z-20 h-full flex flex-col justify-end md:justify-center pb-6 md:pb-0">
           <div className="md:hidden h-[56%]" aria-hidden="true" />
 
-          <div className="w-full md:ml-10 lg:ml-12 md:w-[360px] bg-[var(--bg)]/85 md:bg-transparent backdrop-blur-xs md:backdrop-blur-none border-t md:border-t-0 border-[var(--rule)] pt-4 md:pt-0">
-            {/* Mobile clickable 4-part rail */}
+          <div className="w-full md:ml-10 lg:ml-12 md:w-[360px] bg-[var(--bg)]/88 md:bg-transparent backdrop-blur-xs md:backdrop-blur-none border-t md:border-t-0 border-[var(--rule)] pt-4 md:pt-0">
             <div className="flex md:hidden items-center justify-between gap-3 mb-3">
               <div className="flex items-center gap-2">
                 {CHAPTERS.map((ch, idx) => (
@@ -525,7 +504,7 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
                     onClick={() => jumpToChapter(ch.targetProgress)}
                     aria-label={`Chapter ${ch.numeral}: ${ch.title}`}
                     className={cn(
-                      "h-1.5 rounded-full transition-all",
+                      "h-1.5 rounded-full transition-all duration-300",
                       activeChapter === idx
                         ? "w-8 bg-[var(--accent)]"
                         : "w-4 bg-[var(--rule-strong)]",
@@ -547,26 +526,44 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
               </a>
             </div>
 
-            <span className="text-xs font-medium tracking-[0.14em] text-[var(--accent)] tabular-nums">
-              {currentChapter.numeral} / 04
-            </span>
+            {/* Layered chapter crossfade (no abrupt pop) */}
+            <div className="relative min-h-[145px] md:min-h-[175px]">
+              {CHAPTERS.map((ch, idx) => {
+                const isActive = idx === activeChapter;
+                return (
+                  <div
+                    key={ch.numeral}
+                    aria-hidden={!isActive}
+                    className={cn(
+                      "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                      isActive
+                        ? "relative opacity-100 translate-y-0"
+                        : "pointer-events-none absolute inset-0 opacity-0 translate-y-3",
+                    )}
+                  >
+                    <span className="text-xs font-medium tracking-[0.14em] text-[var(--accent)] tabular-nums">
+                      {ch.numeral} / 04
+                    </span>
 
-            <h3
-              className="mt-2 font-display text-[clamp(1.75rem,3vw,2.75rem)] leading-[1.08] tracking-[-0.025em] text-[var(--text)]"
-              style={{ fontVariationSettings: '"opsz" 96, "wght" 460' }}
-            >
-              {currentChapter.title}
-            </h3>
+                    <h3
+                      className="mt-2 font-display text-[clamp(1.75rem,3vw,2.75rem)] leading-[1.08] tracking-[-0.025em] text-[var(--text)]"
+                      style={{ fontVariationSettings: '"opsz" 96, "wght" 460' }}
+                    >
+                      {ch.title}
+                    </h3>
 
-            <p className="mt-3 text-[0.9375rem] md:text-base leading-[1.55] text-[var(--muted)] max-w-[32ch]">
-              {currentChapter.body}
-            </p>
+                    <p className="mt-3 text-[0.9375rem] md:text-base leading-[1.55] text-[var(--muted)] max-w-[32ch]">
+                      {ch.body}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
 
-            {/* Subtle chapter progress bar + desktop Skip link */}
-            <div className="mt-6 hidden md:flex items-center justify-between gap-4 border-t border-[var(--rule)] pt-4">
+            <div className="mt-5 hidden md:flex items-center justify-between gap-4 border-t border-[var(--rule)] pt-4">
               <div className="h-px flex-1 bg-[var(--rule)] overflow-hidden">
                 <div
-                  className="h-full bg-[var(--accent)] transition-[width] duration-75"
+                  className="h-full bg-[var(--accent)] transition-[width] duration-150 ease-out"
                   style={{ width: `${Math.round(storyRatio * 100)}%` }}
                 />
               </div>
