@@ -1,45 +1,38 @@
-# Civic Complaint Intelligence System
+# Civic Complaint Intelligence System (`Civic Voice`)
 
-A smart web system where a citizen types a complaint in plain English and instantly gets:
-- The correct government department to contact (from all 93 Central Ministries & Departments)
-- How urgent their complaint is
-- How long it will likely take to resolve
-- What the government policy says about their issue
+An end-to-end NLP & Machine Learning web application where citizens submit grievances in plain English or Hinglish and instantly receive:
+- **Department Routing** across **97** Indian Central Ministries & Departments
+- **Urgency Classification** (`Critical` / `High` / `Medium` / `Low`) combining ML with emergency keyword overrides
+- **Expected Resolution Window** (`Fast`: `3-7 days`, `Medium`: `8-30 days`, `Slow`: `30+ days`)
+- **Context-Aware Policy Summary** across all 97 departments (with urban/rural awareness such as **AMRUT 2.0** vs **Jal Jeevan Mission**)
+- **Citizen Dashboard & Persistence** via short Citizen Code login, feedback logging, and per-user CSV export
 
 ## Built With
-- Python, NLTK, SpaCy, Scikit-learn, TextBlob
-- FastAPI
-- React + Tailwind CSS
-- CPGRAMS Dataset (pgportal.gov.in)
+- **ML & NLP:** Python 3.11, NLTK, SpaCy (`en_core_web_sm`), Scikit-learn (`RandomForestClassifier`, `LogisticRegression`, `RFE`), TextBlob, Pandas, NumPy
+- **Backend & Storage:** FastAPI, Uvicorn, SQLite (`data/civic_voice.db`) + auto-synced CSV exports
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Three.js / R3F, GSAP, Lenis, Framer Motion
+- **Live Hosting:** Vercel (`https://civic-voice-eta.vercel.app`) + Cloudflare Tunnel
 
-## Who Is This For
-Citizens filing complaints against Indian central government departments.
-
-## Coverage
-All 93 Central Ministries and Departments as listed on CPGRAMS (the official Government of India grievance portal).
-
-## Project Structure
-```
-civic-complaint-system/
-├── data/
-│   ├── cpgrams_clean.csv
-│   └── policies/
-├── models/
-├── nlp/
-├── features/
-├── api/
-├── frontend/
-└── notebooks/
+## Folder Structure
+```text
+├── api/           # FastAPI endpoints (main.py) & SQLite+CSV layer (database.py)
+├── nlp/           # Preprocessing pipeline (preprocessing.py) & policy summarizer (policy_summarizer.py)
+├── features/      # BoW, TF-IDF, POS, NER, Urgency features & RFE selection
+├── models/        # Training scripts (train_models.py, retrain_department.py) & .pkl artifacts
+├── data/          # CPGRAMS + synthetic datasets, SQLite schema/DB & synced CSVs
+├── tests/         # 149-case end-to-end API pipeline test suite
+├── docs/          # Technical documentation & PHASE_TRACKER.md
+└── src/           # React + Vite + Three.js frontend application
 ```
 
-## Setup
-See SETUP.md for installation and running instructions.
-
-## Team
-- Member 1
-- Member 2
-- Member 3
-
-## Course
-Feature Engineering + Natural Language Processing
-BTech + MBA (AI/ML) — 3rd Year
+## Docs Index
+- [PHASE_TRACKER.md](./PHASE_TRACKER.md)
+- [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md)
+- [DATASET.md](./DATASET.md)
+- [NLP_PIPELINE.md](./NLP_PIPELINE.md)
+- [FEATURE_ENGINEERING.md](./FEATURE_ENGINEERING.md)
+- [MODEL_DETAILS.md](./MODEL_DETAILS.md)
+- [API_DOCS.md](./API_DOCS.md)
+- [SETUP.md](./SETUP.md)
+- [VIVA_PREP.md](./VIVA_PREP.md)
+- [MASTER_CONTEXT.md](./MASTER_CONTEXT.md)

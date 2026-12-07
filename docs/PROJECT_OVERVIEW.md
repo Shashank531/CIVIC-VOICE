@@ -2,48 +2,32 @@
 
 ## Problem Statement
 When an Indian citizen files a complaint on a government portal, they face a complete black box:
-- They don't know which department will handle it
+- They don't know which ministry or department will handle it
 - They don't know how seriously it's being treated
 - They don't know how long it will take
-- They don't know what the government is supposed to do about it
+- They don't know what the relevant government policy says
 
 ## Our Solution
-A web system where the citizen types their complaint in plain English and gets four instant outputs:
-1. Which of the 93 central government departments handles this
-2. How urgent their complaint is — Low / Medium / High / Critical
-3. How long resolution will likely take — Fast / Medium / Slow
-4. What the relevant government policy says in plain language
+**Civic Voice** is an end-to-end NLP + Machine Learning civic complaint intelligence platform where citizens submit complaints in plain English or Hinglish and immediately receive:
+1. **Department Routing** — one of **97** central ministries/departments with confidence score
+2. **Urgency Triage** — `Low` / `Medium` / `High` / `Critical` (ML model + rule-based emergency keyword override layer)
+3. **Resolution Timeline** — `Fast` (`3-7 days`) / `Medium` (`8-30 days`) / `Slow` (`30+ days`)
+4. **Context-Aware Policy Summary** — extractive TF-IDF policy summary across all 97 departments, plus urban/rural scheme awareness (e.g., **AMRUT 2.0** for urban water vs **Jal Jeevan Mission** for rural water)
+5. **Citizen Portal & Persistence** — passwordless Citizen Code login (`SHASH48`), personal complaint dashboard, routing feedback, and per-user CSV export backed by SQLite + auto-synced CSVs
 
 ## Primary User
-Citizen — a normal person filing a complaint, no technical knowledge assumed
+Citizens filing complaints or tracking their grievances without technical knowledge.
 
-## Future Scope
-Government Officer Dashboard — not built in current version
+## Architecture & How It Works
+1. Citizen signs in with a short Citizen Code (`localStorage` + `users` table) and submits a complaint on `/file`.
+2. **NLP Pipeline (`nlp/preprocessing.py`):** Tokenization, stopword removal (keeping Hindi words), SpaCy lemmatization (lazy-cached `_get_nlp()`), POS tagging, NER (`GPE`, `PERSON`, `ORG`, `DATE`, `CARDINAL`), and N-grams.
+3. **Feature Engineering (`features/feature_engineering.py`):** Combines 5,000 TF-IDF features, 5 POS features, 4 NER flags, and 5 urgency signals (MinMax scaled), then applies RFE (top 500 features for department routing).
+4. **ML + Rule Layer (`api/main.py`):**
+   - `CRITICAL` / `HIGH` emergency keywords checked first (`urgency_override: true/false`), falling back to `urgency_classifier.pkl`.
+   - `department_classifier.pkl` predicts across 97 classes; `resolution_classifier.pkl` predicts timeframe.
+5. **Policy Summarizer (`nlp/policy_summarizer.py`):** `detect_context()` checks urban/rural indicators for `URBAN_POLICY_VARIANTS` first, else extracts the top 3 TF-IDF-scored sentences from `POLICY_DATA`.
+6. **Storage (`api/database.py`):** Saves complaints and feedback to SQLite (`data/civic_voice.db`) and keeps `users.csv`, `user_complaints.csv`, and `feedback.csv` automatically in sync.
 
-## How It Works
-1. Citizen types complaint in plain English
-2. NLP reads and understands the text (tokenization, POS, NER, N-grams)
-3. Feature Engineering converts understanding into numbers (BoW, TF-IDF, Combined)
-4. Three ML models run on those numbers
-5. Policy summarizer finds relevant policy sentences for that department
-6. All four outputs shown instantly to the citizen
-
-## Academic Contribution
-- Bridges Feature Engineering and NLP in one real pipeline
-- Compares BoW vs TF-IDF vs Combined feature sets (documented finding)
-- Compares Stemming vs Lemmatization performance (documented finding)
-- Uses POS tag distributions as engineered ML features
-- Uses NER output as binary flags in the feature matrix
-- Applies RFE for feature selection on text data
-
-## Dataset
-CPGRAMS — Centralized Public Grievance Redress and Monitoring System
-Government of India — pgportal.gov.in
-Covers 92 Central Ministries, Departments and Organizations
-
-## Scope
-- All 93 Central Government Ministries and Departments
-- English language complaints
-- Extractive policy summarization (no LLM used)
-- Three separate ML classifiers in one unified pipeline
-- Citizen-facing web interface only
+## Tech Stack
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, React Router, Three.js / React Three Fiber, GSAP, Lenis, Framer Motion — deployed on **Vercel** (`https://civic-voice-eta.vercel.app`)
+- **Backend:** FastAPI, Uvicorn, SQLite, NLTK, SpaCy (`en_core_web_sm`), Scikit-learn, TextBlob — served over HTTPS via **Cloudflare Tunnel (`cloudflared`)**

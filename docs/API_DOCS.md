@@ -1,72 +1,88 @@
 # API Documentation
 
-## Base URL
-http://localhost:8000
+## Base URLs
+- **Local Development:** `http://127.0.0.1:8000` (or `http://localhost:8000`)
+- **Live Frontend:** `https://civic-voice-eta.vercel.app` (configured via `VITE_API_URL` pointing to Cloudflare Tunnel)
+- **Interactive Docs:** `/docs` (Swagger UI) & `/redoc`
 
 ---
 
-## POST /analyze
-Takes a citizen complaint and returns full intelligence output.
+## Health & Discovery
 
-### Request Body
+### `GET /health`
+Returns backend status, supported department count (`97`), and loaded classifier names (`RandomForestClassifier`, `RandomForestClassifier`, `LogisticRegression`).
+
+### `GET /departments`
+Returns sorted list of all **97** central ministries and departments (`{"departments": [...]}`).
+
+---
+
+## Citizen Code Auth & Profile
+
+### `POST /auth/login`
+- Create new code: `{"mode": "new", "name": "Shashank", "city": "Pune"}` → returns `{"user": {...}, "is_new": true}` with generated `user_code` (e.g., `SHASH48`).
+- Sign in with existing code: `{"mode": "code", "user_code": "SHASH48"}` → returns `{"user": {...}, "is_new": false}` (`404` if not found).
+
+### `GET /auth/me/{user_code}`
+Fetch citizen profile and complaint count without mutating `last_login_at`.
+
+### `PUT /auth/profile/{user_code}`
+Update `display_name` and `city` (`{"display_name": "...", "city": "..."}`) and sync `data/users.csv`.
+
+---
+
+## Complaint Analysis
+
+### `POST /analyze`
+Requires signed-in `user_code` and `complaint_text` (min length `10`).
+
+**Request Body:**
 ```json
 {
-  "complaint_text": "My street has no lights since 3 months and 2 accidents have happened already"
+  "complaint_text": "For the past 15 days residents of Kalyan Maharashtra have been facing irregular water supply. Municipal authorities are not responding.",
+  "user_code": "SHASH48"
 }
 ```
 
-### Response
+**Response (`AnalyzeResponse`):**
 ```json
 {
-  "department": "Ministry of Road Transport and Highways",
-  "department_confidence": 0.87,
+  "department": "Ministry of Jal Shakti",
+  "department_confidence": 0.70,
   "urgency_level": "High",
-  "urgency_score": 0.82,
+  "urgency_score": 0.65,
+  "urgency_override": false,
   "resolution_prediction": "Medium",
-  "resolution_days_expected": "15-30 days",
-  "policy_summary": "As per Ministry of Road Transport guidelines, street lighting on national highways falls under PWD jurisdiction. Complaints must be acknowledged within 3 working days and resolved within 30 days under the Citizens Charter.",
+  "resolution_days_expected": "Expected in 8-30 days",
+  "policy_summary": "The Ministry of Jal Shakti oversees urban water supply through the AMRUT 2.0 mission...",
   "extracted_entities": {
-    "location": null,
-    "dates_mentioned": ["3 months"],
-    "numeric_mentions": ["3", "2"]
+    "location": "Kalyan, Maharashtra",
+    "dates_mentioned": ["the past 15 days"],
+    "numeric_mentions": []
   },
-  "features_used": "Combined (TF-IDF + POS + NER + Urgency)"
+  "features_used": "TF-IDF (1-2 ngrams) + POS + NER + Urgency Signals -> RFE (500 features)",
+  "complaint_ref": "CV-2026-0267",
+  "created_at": "2026-12-07T19:40:00Z",
+  "saved": true
 }
 ```
 
-### Status Codes
-- 200: Success
-- 400: Empty or invalid complaint text
-- 500: Internal server error
+**Status Codes:** `200` Success · `400` Text `< 10` chars · `401` Invalid/missing `user_code` · `500` Internal error.
 
 ---
 
-## GET /departments
-Returns all 93 departments the system routes to.
+## User Complaints, Feedback, Delete & CSV Export
 
-### Response
-```json
-{
-  "departments": [
-    "Ministry of Agriculture and Farmers Welfare",
-    "Ministry of AYUSH",
-    "..."
-  ]
-}
-```
+- **`GET /complaints/user/{user_code}`** — Lists citizen's complaints (newest first), attached feedback, urgency counts, and top departments summary.
+- **`GET /complaints/detail/{complaint_ref}?user_code=...`** — Single complaint record (enforces `user_code` ownership, `403` otherwise).
+- **`POST /complaints/{complaint_ref}/feedback`** — Submit routing accuracy (`is_accurate`), `1–5` `rating`, optional `corrected_department`, and `comment`; syncs `data/feedback.csv`.
+- **`DELETE /complaints/{complaint_ref}?user_code=...`** — Deletes user's complaint (enforces `user_code` ownership) and syncs CSVs.
+- **`GET /export/complaints.csv?user_code=...`** — Downloads a per-user CSV filtered strictly to `user_code`.
 
 ---
 
-## Running the API
+## Running the Backend
 ```bash
-cd api
-uvicorn main:app --reload
-# Runs at http://localhost:8000
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
-
-## Testing
-```bash
-curl -X POST http://localhost:8000/analyze \
-  -H "Content-Type: application/json" \
-  -d '{"complaint_text": "No water supply in my area for 5 days"}'
-```
+*(Or `python api/main.py` — reads `PORT` environment variable with fallback to `8000`.)*

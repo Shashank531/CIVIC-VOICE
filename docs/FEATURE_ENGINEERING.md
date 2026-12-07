@@ -1,82 +1,36 @@
 # Feature Engineering Documentation
 
 ## File
-features/feature_engineering.py
+`features/feature_engineering.py`
 
 ## Purpose
-Convert what NLP understood from the complaint into structured
-numbers that machine learning models can work with.
+Transform preprocessed text and linguistic metadata into numerical matrices for scikit-learn classifiers.
 
-## Three Feature Sets (All Built and Compared)
+## Feature Sets Built & Compared
 
----
+### Feature Set 1 — Bag of Words (`build_bow`)
+- `CountVectorizer(max_features=5000, ngram_range=(1, 2), min_df=2)`
+- Train shape: `(25200, 5000)`
 
-### Feature Set 1 — Bag of Words
-- Tool: CountVectorizer (Scikit-learn)
-- max_features: 5000
-- ngram_range: (1, 2)
-- min_df: 2
-- Output: Sparse matrix of shape (n_complaints, 5000)
+### Feature Set 2 — TF-IDF (`build_tfidf`)
+- `TfidfVectorizer(max_features=5000, ngram_range=(1, 2), sublinear_tf=True, min_df=2)`
+- Train shape: `(25200, 5000)`
 
----
-
-### Feature Set 2 — TF-IDF
-- Tool: TfidfVectorizer (Scikit-learn)
-- max_features: 5000
-- ngram_range: (1, 2)
-- sublinear_tf: True
-- min_df: 2
-- Output: Sparse matrix of shape (n_complaints, 5000)
+### Feature Set 3 — Combined + RFE (`build_combined` + `apply_rfe`)
+1. **Component A:** TF-IDF vector (`5,000` features)
+2. **Component B — POS Distribution (`get_pos_features`, 5 features):** `noun_count`, `verb_count`, `adj_count`, `noun_ratio`, `verb_ratio`
+3. **Component C — NER Flags (`get_ner_features`, 4 features):** `has_location`, `has_person`, `has_org`, `has_date`
+4. **Component D — Urgency Signals (`get_urgency_features`, 5 features):** `numeric_count`, `sentence_count`, `avg_sentence_length`, `punctuation_density`, `sentiment_score` (TextBlob)
+5. **Scaling:** `MinMaxScaler` fit on numeric features B–D
+6. **Feature Selection (`RFE`):** `LogisticRegression`-guided RFE reduces combined matrix to the **top 500** features for department classification (`(25200, 500)`).
+7. **Batch Optimization (`_prewarm_cache`):** Uses `nlp.pipe(..., batch_size=256)` for large corpora during training/evaluation.
 
 ---
 
-### Feature Set 3 — Combined
+## Feature Set Comparison Study (`models/training_summary.txt`)
 
-#### Component A: TF-IDF Vector (5000 features)
-
-#### Component B: POS Distribution Features (5 features)
-| Feature | Description |
-|---------|-------------|
-| noun_count | Number of nouns in complaint |
-| verb_count | Number of verbs in complaint |
-| adj_count | Number of adjectives in complaint |
-| noun_ratio | noun_count / total_tokens |
-| verb_ratio | verb_count / total_tokens |
-
-#### Component C: NER Flag Features (4 features)
-| Feature | Description |
-|---------|-------------|
-| has_location | 1 if GPE entity found else 0 |
-| has_person | 1 if PERSON entity found else 0 |
-| has_org | 1 if ORG entity found else 0 |
-| has_date | 1 if DATE entity found else 0 |
-
-#### Component D: Urgency Signal Features (5 features)
-| Feature | Description |
-|---------|-------------|
-| numeric_count | Count of numbers in complaint |
-| sentence_count | Number of sentences |
-| avg_sentence_length | Average words per sentence |
-| punctuation_density | Punctuation marks / total characters |
-| sentiment_score | Polarity score from TextBlob |
-
-#### Scaling
-- All numeric features (B, C, D) normalized using MinMaxScaler
-- TF-IDF already normalized inherently
-
-#### Feature Selection
-- RFE applied on Combined set
-- Reduces to top 500 most discriminative features
-- Stepwise selection also tested and compared
-
----
-
-## Academic Feature Comparison Study
-
-| Feature Set | Department Accuracy | Urgency Accuracy | Notes |
-|-------------|---------------------|------------------|-------|
-| BoW | TBD | TBD | Baseline |
-| TF-IDF | TBD | TBD | Weighted |
-| Combined | TBD | TBD | Full pipeline |
-
-Results filled after model training.
+| Feature Set | Train Shape | Department Accuracy (`LogisticRegression`) | Department Accuracy (`RandomForestClassifier`, 40 trees) | Notes |
+|-------------|-------------|--------------------------------------------|----------------------------------------------------------|-------|
+| Set 1: Bag of Words | `(25200, 5000)` | `0.9965` | — | High-dimensional sparse word counts |
+| Set 2: TF-IDF | `(25200, 5000)` | `0.9875` | — | Sublinear TF-weighted unigrams + bigrams |
+| Set 3: Combined + RFE (`500`) | `(25200, 500)` | `0.8605` | **`0.9840`** *(was `0.9856` at 100 trees)* | Compact 500-feature pipeline + linguistic signals |
