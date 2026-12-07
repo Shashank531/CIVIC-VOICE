@@ -1,4 +1,5 @@
 import os
+import pickle
 import sys
 from pathlib import Path
 
@@ -172,7 +173,13 @@ def train_all():
     print("PART 4: URGENCY CLASSIFIER (RandomForestClassifier on Combined)")
     print("=" * 70)
 
-    urg_clf = RandomForestClassifier(n_estimators=100, random_state=42)
+    urg_clf = RandomForestClassifier(
+        n_estimators=30,
+        max_depth=10,
+        min_samples_leaf=4,
+        max_features="sqrt",
+        random_state=42,
+    )
     urg_clf.fit(X_train_comb, y_urg_train)
     urg_preds = urg_clf.predict(X_test_comb)
     urg_acc = accuracy_score(y_urg_test, urg_preds)
@@ -182,7 +189,8 @@ def train_all():
     print(f"Weighted F1: {urg_f1:.4f}")
     print(classification_report(y_urg_test, urg_preds, zero_division=0))
 
-    joblib.dump(urg_clf, models_dir / "urgency_classifier.pkl")
+    with open(models_dir / "urgency_classifier.pkl", "wb") as f:
+        pickle.dump(urg_clf, f, protocol=4)
 
     # =========================================================================
     # PART 5 — Resolution classifier (Combined feature matrix)

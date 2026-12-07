@@ -24,7 +24,6 @@ if str(ROOT_DIR) not in sys.path:
 from nlp.preprocessing import (  # noqa: E402
     STOPWORDS,
     clean_text,
-    nlp,
     preprocess,
 )
 
@@ -33,6 +32,9 @@ _PREPROCESS_CACHE: dict[str, dict] = {}
 
 def _prewarm_cache(texts) -> None:
     """Batch-run SpaCy pipeline via nlp.pipe to populate cache rapidly on large corpora."""
+    import spacy
+    nlp = spacy.load("en_core_web_sm")
+
     missing = [str(t) for t in texts if str(t) not in _PREPROCESS_CACHE]
     # Deduplicate while preserving order
     unique_missing = list(dict.fromkeys(missing))

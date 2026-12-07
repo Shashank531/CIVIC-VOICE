@@ -1,7 +1,6 @@
 import re
 import string
 import nltk
-import spacy
 from nltk.tokenize import word_tokenize
 from nltk.corpus import stopwords
 from nltk.stem import PorterStemmer
@@ -14,14 +13,22 @@ nltk.download('wordnet', quiet=True)
 nltk.download('averaged_perceptron_tagger', quiet=True)
 nltk.download('punkt_tab', quiet=True)
 
-# Load SpaCy model
-nlp = spacy.load('en_core_web_sm')
-
 # Initialize stemmer
 stemmer = PorterStemmer()
 
 # English stopwords only (keep Hindi words as they carry meaning)
 STOPWORDS = set(stopwords.words('english'))
+
+_nlp = None
+
+
+def _get_nlp():
+    """Lazy-load and cache the SpaCy model on first request."""
+    global _nlp
+    if _nlp is None:
+        import spacy
+        _nlp = spacy.load("en_core_web_sm")
+    return _nlp
 
 
 def clean_text(text: str) -> str:
@@ -46,6 +53,7 @@ def stem_tokens(tokens: list) -> list:
 
 def lemmatize_text(text: str) -> list:
     """Apply SpaCy lemmatization, return lemmatized tokens"""
+    nlp = _get_nlp()
     doc = nlp(text)
     return [token.lemma_ for token in doc
             if token.text not in STOPWORDS
@@ -55,12 +63,14 @@ def lemmatize_text(text: str) -> list:
 
 def get_pos_tags(text: str) -> list:
     """Return list of (token, POS tag) tuples using SpaCy"""
+    nlp = _get_nlp()
     doc = nlp(text)
     return [(token.text, token.pos_) for token in doc]
 
 
 def get_entities(text: str) -> dict:
     """Extract named entities using SpaCy NER"""
+    nlp = _get_nlp()
     doc = nlp(text)
     entities = {
         'location': [],
