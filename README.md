@@ -22,6 +22,7 @@ Citizens type a complaint in plain English or Hinglish and immediately receive:
 | **Urgency Classifier (`RF-30, max_depth=10`)** | **83.40%** (`0.51 MB`) + rule override (`3/3` Critical emergencies) |
 | **Resolution Classifier (`LogisticRegression`)** | **48.11%** (`3` pace classes) |
 | **Phase 8 Pipeline Audit (`152` test cases)** | **0 API Crashes** |
+| **Final 500-Statement Live API Audit (`tests/test_500.py`)** | **432/500 (86.40%)** overall · **96.80%** unseen `GRV` (`242/250`) · **96.00%** unseen `SYN` (`144/150`) · **0** crashes |
 
 ---
 
@@ -191,7 +192,19 @@ Separating unique `GRV` and `SYN` texts **before** train-only balancing (`Random
 | **Cat 7 — Ambiguous Inputs** | `7` | **`7/7` valid** | Graceful low-confidence fallback |
 | **Urban/Rural Policy Context Check** | `3` | **`3/3` passed** | Urban water → `AMRUT 2.0`; Rural → `Jal Jeevan Mission`; General → `POLICY_DATA` |
 
-### 6. Model Compression & Memory Profile
+### 6. Final 500-Statement Live End-to-End API Benchmark (`tests/test_500.py` · 0 Crashes)
+
+| Slice | Cases | Measured Result | Latency / Notes |
+| :--- | :---: | :---: | :--- |
+| **Total Live Requests (`POST /analyze`)** | `500` | **`432/500 (86.40%)`** (`Weighted F1 = 0.8520`) | `500/500` HTTP `200`, `0` crashes (`avg 173.2 ms` · `p95 261.7 ms`) |
+| **Held-Out Original Natural CPGRAMS (`GRV`)** | `250` | **`242/250 (96.80%)`** | Unseen citizen grievances tested live |
+| **Held-Out Unique Synthetic (`SYN`)** | `150` | **`144/150 (96.00%)`** | Non-overlapping 97-ministry test sentences |
+| **97-Dept Hand-Crafted OOD Probes** | `97` | **`45/97 (46.39%)`** | One-sentence zero-overlap probes (`RF-40` production model) |
+| **Urgency Match (`labeled n=402`)** | `402` | **`289/402 (71.89%)`** | Live `RF-30` + keyword emergency override |
+| **Resolution Window Match (`n=400`)** | `400` | **`164/400 (41.00%)`** | `Fast` / `Medium` / `Slow` turnaround prediction |
+| **Context & Override Sanity Checks** | `3` | **Urban AMRUT 2.0 `1/1` · Emergency `1/2`** | Gas leak triggered `Critical (0.99)`; `2 months` below `60 days` rule threshold |
+
+### 7. Model Compression & Memory Profile
 - `department_classifier.pkl`: `1,147.9 MB` (200 trees raw) → `199.68 MB` (40 trees raw) → **`11.96 MB`** (`joblib compress=3`, `98.9%` disk reduction)
 - `urgency_classifier.pkl`: `34.32 MB` (100 trees raw) → **`0.51 MB`** (30 trees, `max_depth=10`, `protocol=4`, `98.5%` disk reduction)
 - **Live Backend Runtime RSS (`psutil`):** `173.8 MB` Python/ML libs + `209.8 MB` Dept RF + `0.9 MB` Urgency RF + `77.4 MB` lazy SpaCy = **`461.9 MB`**.

@@ -7,5 +7,10 @@ scratch
 venv/
 __pycache__/
 *.pyc
+*.tsbuildinfo
 .env
-data/cpgrams_raw.csv
+requirements_check.txt
+data/*.db
+data/*.csv
+data/policies/*.txt
+tests/test_results*.txt

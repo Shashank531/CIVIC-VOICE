@@ -18,6 +18,8 @@ import {
   CORPUS_COMPOSITION_MODES,
   FEATURE_ENGINEERING_STUDIES,
   FOOTPRINT_BENCHMARKS,
+  LIVE_500_BENCHMARK_SUMMARY,
+  LIVE_500_SAMPLES,
   PIPELINE_ACCURACY_BENCHMARKS,
   RESOLUTION_DISTRIBUTION,
   TEST_SUITE_CATEGORIES,
@@ -199,6 +201,9 @@ export default function AnalyticsPage() {
   const [hoveredFeatureIdx, setHoveredFeatureIdx] = useState<number | null>(
     null,
   );
+  const [sampleFilter, setSampleFilter] = useState<"all" | "pass" | "miss">(
+    "all",
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -284,7 +289,9 @@ export default function AnalyticsPage() {
             rows across{" "}
             <strong className="font-medium text-[var(--text)]">97</strong>{" "}
             departments), no-leak holdout evaluations, model compression, runtime
-            RSS memory profiling, and the 149-complaint Phase 8 pipeline test.
+            RSS memory profiling, and the{" "}
+            <strong className="font-medium text-[var(--text)]">500</strong>
+            -statement live API benchmark.
           </p>
         </section>
 
@@ -735,6 +742,197 @@ export default function AnalyticsPage() {
               </span>
             </div>
           </article>
+        </section>
+
+        {/* 500-Statement Live Benchmark Scorecard & Expected vs Got Inspector */}
+        <section
+          aria-labelledby="bench500-heading"
+          className="rounded-2xl border border-[var(--rule)] bg-[var(--surface)] p-5 sm:p-7 space-y-5"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+            <div>
+              <h2
+                id="bench500-heading"
+                className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--text)]"
+              >
+                Final 500-Statement Live API Benchmark
+              </h2>
+              <p className="mt-1 text-xs sm:text-sm text-[var(--muted)]">
+                Executed via{" "}
+                <code className="text-[var(--text)]">tests/test_500.py</code>{" "}
+                against live FastAPI{" "}
+                <code className="text-[var(--text)]">POST /analyze</code> (250
+                unseen GRV + 150 unique SYN + 97 OOD probes + 3 context/override
+                checks).
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center rounded-full border border-[#16A34A]/40 bg-[#16A34A]/12 px-3 py-1 font-medium tabular-nums text-[#166534] dark:border-[#34D399]/40 dark:bg-[#34D399]/14 dark:text-[#D1FAE5]">
+                {LIVE_500_BENCHMARK_SUMMARY.httpOk}/{LIVE_500_BENCHMARK_SUMMARY.total} HTTP 200 ·{" "}
+                {LIVE_500_BENCHMARK_SUMMARY.crashes} Crashes
+              </span>
+              <span className="inline-flex items-center rounded-full border border-[var(--rule)] bg-[var(--bg)] px-3 py-1 font-medium tabular-nums text-[var(--text)]">
+                avg {LIVE_500_BENCHMARK_SUMMARY.avgLatencyMs} ms · p95{" "}
+                {LIVE_500_BENCHMARK_SUMMARY.p95LatencyMs} ms
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 sm:p-4">
+              <p className="text-xs text-[var(--muted)]">Overall Dept Match</p>
+              <p className="mt-1 font-display text-2xl font-medium tabular-nums text-[var(--accent)]">
+                {LIVE_500_BENCHMARK_SUMMARY.overallPct.toFixed(2)}%
+              </p>
+              <p className="mt-0.5 text-[11px] tabular-nums text-[var(--muted)]">
+                {LIVE_500_BENCHMARK_SUMMARY.overallHits} /{" "}
+                {LIVE_500_BENCHMARK_SUMMARY.total} · Weighted F1{" "}
+                {LIVE_500_BENCHMARK_SUMMARY.weightedF1.toFixed(4)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 sm:p-4">
+              <p className="text-xs text-[var(--muted)]">Unseen Natural GRV</p>
+              <p className="mt-1 font-display text-2xl font-medium tabular-nums text-[var(--text)]">
+                96.80%
+              </p>
+              <p className="mt-0.5 text-[11px] tabular-nums text-[var(--muted)]">
+                242 / 250 held-out citizen texts
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 sm:p-4">
+              <p className="text-xs text-[var(--muted)]">Unseen Unique SYN</p>
+              <p className="mt-1 font-display text-2xl font-medium tabular-nums text-[var(--text)]">
+                96.00%
+              </p>
+              <p className="mt-0.5 text-[11px] tabular-nums text-[var(--muted)]">
+                144 / 150 unique ministry texts
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 sm:p-4">
+              <p className="text-xs text-[var(--muted)]">Urgency Match Rate</p>
+              <p className="mt-1 font-display text-2xl font-medium tabular-nums text-[var(--text)]">
+                71.89%
+              </p>
+              <p className="mt-0.5 text-[11px] tabular-nums text-[var(--muted)]">
+                289 / 402 labeled + 1/1 AMRUT 2.0
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {LIVE_500_BENCHMARK_SUMMARY.slices.map((slice) => (
+              <div
+                key={slice.label}
+                className="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 sm:px-4"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs sm:text-sm">
+                  <span className="font-medium text-[var(--text)]">
+                    {slice.label}
+                  </span>
+                  <span className="tabular-nums font-medium text-[var(--accent)]">
+                    {slice.hits}/{slice.total} ({slice.pct.toFixed(2)}%)
+                  </span>
+                </div>
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--rule)]/55">
+                  <div
+                    className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+                    style={{ width: `${Math.min(100, slice.pct)}%` }}
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-[var(--muted)]">
+                  {slice.note}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-3 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-medium text-[var(--text)]">
+                Verified Expected vs Predicted Output Samples
+              </h3>
+              <div className="flex items-center gap-1.5 text-xs">
+                {(
+                  [
+                    ["all", "All Samples"],
+                    ["pass", "Matched"],
+                    ["miss", "Missed"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setSampleFilter(key)}
+                    className={cn(
+                      "rounded-full border px-3 py-1 transition-colors",
+                      sampleFilter === key
+                        ? "border-[var(--accent)] bg-[var(--accent)]/12 text-[var(--accent)] font-medium"
+                        : "border-[var(--rule)] text-[var(--muted)] hover:text-[var(--text)]",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-[var(--rule)]">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[var(--rule)] bg-[var(--bg)] text-[var(--muted)]">
+                  <tr>
+                    <th className="px-3 py-2.5 font-medium">ID</th>
+                    <th className="px-3 py-2.5 font-medium">Slice</th>
+                    <th className="px-3 py-2.5 font-medium">Expected Dept</th>
+                    <th className="px-3 py-2.5 font-medium">Got Output (Conf)</th>
+                    <th className="px-3 py-2.5 font-medium">Urgency Exp/Got</th>
+                    <th className="px-3 py-2.5 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--rule)]">
+                  {LIVE_500_SAMPLES.filter((row) =>
+                    sampleFilter === "all"
+                      ? true
+                      : sampleFilter === "pass"
+                        ? row.passed
+                        : !row.passed,
+                  ).map((row) => (
+                    <tr key={row.id} className="hover:bg-[var(--bg)]/60">
+                      <td className="px-3 py-2.5 tabular-nums font-medium text-[var(--text)]">
+                        {row.id}
+                      </td>
+                      <td className="px-3 py-2.5 text-[var(--muted)]">
+                        {row.slice}
+                      </td>
+                      <td className="px-3 py-2.5 text-[var(--text)]">
+                        {row.expected}
+                      </td>
+                      <td className="px-3 py-2.5 text-[var(--muted)]">
+                        <span className="text-[var(--text)]">{row.got}</span>{" "}
+                        <span className="tabular-nums">
+                          ({row.confidence.toFixed(2)})
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 tabular-nums text-[var(--muted)]">
+                        {row.urgencyExp} / {row.urgencyGot}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium",
+                            row.passed
+                              ? "bg-[#16A34A]/14 text-[#166534] dark:bg-[#34D399]/16 dark:text-[#D1FAE5]"
+                              : "bg-[var(--accent)]/14 text-[var(--accent)]",
+                          )}
+                        >
+                          {row.passed ? "PASS" : "MISS"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         {/* Phase 8 End-to-End Test Results Table */}

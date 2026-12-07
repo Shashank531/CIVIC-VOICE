@@ -204,6 +204,18 @@ export const VALIDATION_PROGRESSION: BenchmarkEntry[] = [
     accent: true,
   },
   {
+    id: "live-500",
+    label: "Final 500-Statement Live API Audit",
+    shortLabel: "Live 500",
+    value: 86.4,
+    unit: "%",
+    category: "validation",
+    subtext: "432/500 · GRV 96.8% · SYN 96.0% · 173.2ms",
+    details:
+      "500 unseen/probe statements via POST /analyze (tests/test_500.py): 0 crashes, Weighted F1 = 0.8520.",
+    accent: true,
+  },
+  {
     id: "stem-lemma",
     label: "SpaCy Lemmatization (vs Porter 98.49%)",
     shortLabel: "Lemma vs Stem",
@@ -446,5 +458,164 @@ export const TEST_SUITE_CATEGORIES = [
     outcome: "3/3 exact context match",
     crashes: 0,
     note: "AMRUT 2.0 (urban), Jal Jeevan Mission (rural), General fallback",
+  },
+] as const;
+
+export const LIVE_500_BENCHMARK_SUMMARY = {
+  total: 500,
+  httpOk: 500,
+  crashes: 0,
+  overallHits: 432,
+  overallPct: 86.4,
+  weightedF1: 0.852,
+  avgLatencyMs: 173.2,
+  p95LatencyMs: 261.7,
+  slices: [
+    {
+      label: "Held-Out Original CPGRAMS (GRV)",
+      hits: 242,
+      total: 250,
+      pct: 96.8,
+      note: "Real citizen grievances unseen during runtime test",
+    },
+    {
+      label: "Held-Out Unique Synthetic (SYN)",
+      hits: 144,
+      total: 150,
+      pct: 96.0,
+      note: "97-ministry coverage queries tested live over HTTP",
+    },
+    {
+      label: "97-Dept Hand-Crafted OOD Probes",
+      hits: 45,
+      total: 97,
+      pct: 46.39,
+      note: "Zero-overlap single-sentence ministry edge probes",
+    },
+    {
+      label: "Urgency Match (Labeled n=402)",
+      hits: 289,
+      total: 402,
+      pct: 71.89,
+      note: "Live RF-30 + emergency rule override vs ground truth",
+    },
+    {
+      label: "Resolution Window (n=400)",
+      hits: 164,
+      total: 400,
+      pct: 41.0,
+      note: "Fast / Medium / Slow 3-class turnaround classification",
+    },
+    {
+      label: "Context & Override Sanity Checks",
+      hits: 2,
+      total: 3,
+      pct: 66.67,
+      note: "Urban AMRUT 2.0 (1/1) + gas-leak Critical 0.99 override (1/2)",
+    },
+  ],
+} as const;
+
+export interface Live500Sample {
+  id: string;
+  slice: string;
+  passed: boolean;
+  expected: string;
+  got: string;
+  confidence: number;
+  urgencyExp: string;
+  urgencyGot: string;
+}
+
+export const LIVE_500_SAMPLES: readonly Live500Sample[] = [
+  {
+    id: "#001",
+    slice: "Held-Out GRV",
+    passed: true,
+    expected: "Ministry of Road Transport and Highways",
+    got: "Ministry of Road Transport and Highways",
+    confidence: 0.57,
+    urgencyExp: "Low",
+    urgencyGot: "Low",
+  },
+  {
+    id: "#002",
+    slice: "Held-Out GRV",
+    passed: true,
+    expected: "Ministry of Health and Family Welfare",
+    got: "Ministry of Health and Family Welfare",
+    confidence: 0.78,
+    urgencyExp: "Low",
+    urgencyGot: "Low",
+  },
+  {
+    id: "#003",
+    slice: "Held-Out GRV",
+    passed: true,
+    expected: "Ministry of Power",
+    got: "Ministry of Power",
+    confidence: 0.85,
+    urgencyExp: "High",
+    urgencyGot: "High",
+  },
+  {
+    id: "#010",
+    slice: "Held-Out GRV",
+    passed: true,
+    expected: "Ministry of Consumer Affairs, Food and Public Distribution",
+    got: "Ministry of Consumer Affairs, Food and Public Distribution",
+    confidence: 1.0,
+    urgencyExp: "High",
+    urgencyGot: "High",
+  },
+  {
+    id: "#013",
+    slice: "Held-Out GRV",
+    passed: true,
+    expected: "Ministry of Home Affairs",
+    got: "Ministry of Home Affairs",
+    confidence: 0.65,
+    urgencyExp: "High",
+    urgencyGot: "High",
+  },
+  {
+    id: "#016",
+    slice: "Held-Out GRV",
+    passed: false,
+    expected: "Ministry of Road Transport and Highways",
+    got: "Ministry of Jal Shakti",
+    confidence: 0.25,
+    urgencyExp: "High",
+    urgencyGot: "High",
+  },
+  {
+    id: "#019",
+    slice: "Held-Out GRV",
+    passed: false,
+    expected: "Ministry of Housing and Urban Affairs",
+    got: "Ministry of Jal Shakti",
+    confidence: 0.42,
+    urgencyExp: "Low",
+    urgencyGot: "Low",
+  },
+  {
+    id: "SYN-M",
+    slice: "Held-Out SYN",
+    passed: false,
+    expected: "Department of Justice",
+    got: "Ministry of Law and Justice",
+    confidence: 0.53,
+    urgencyExp: "N/A",
+    urgencyGot: "High",
+  },
+  {
+    id: "OOD-1",
+    slice: "97-Dept OOD",
+    passed: false,
+    expected: "Cabinet Secretariat",
+    got: "Ministry of Home Affairs",
+    confidence: 0.15,
+    urgencyExp: "N/A",
+    urgencyGot: "High",
   },
 ] as const;
