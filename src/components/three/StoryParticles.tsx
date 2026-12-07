@@ -59,7 +59,7 @@ const VERTEX_SHADER = /* glsl */ `
     );
     pos = mix(pos, clusterSwirl, tCluster);
 
-    // Silk Bezier stream from clusters into Marker #3
+    // Silk Bezier stream from clusters into Marker #1
     if (tRing > 0.001 && tDome < 0.999) {
       float u = tRing;
       float inv = 1.0 - u;
@@ -69,7 +69,7 @@ const VERTEX_SHADER = /* glsl */ `
       pos = mix(pos, bez, smoothstep(0.0, 0.18, tRing));
     }
 
-    // Gentle living orbit around Marker #3 during answer hold (0.66..0.86)
+    // Gentle living orbit around Marker #1 during answer hold (0.66..0.86)
     float holdOrbit = smoothstep(0.66, 0.76, p) * (1.0 - smoothstep(0.84, 0.90, p));
     if (holdOrbit > 0.01) {
       float angle = uTime * 0.6 + aDelay * 6.2831;
@@ -117,9 +117,9 @@ const VERTEX_SHADER = /* glsl */ `
 
     // Finer points on lift for glyph legibility, fuller stipples during flow & dome
     float liftPhaseSize = mix(10.5, 19.5, smoothstep(0.32, 0.48, p));
-    float domePhaseScale = p > 0.84 ? 0.88 : 1.0;
+    float domePhaseScale = p > 0.84 ? mix(0.88, 1.38, domeAccent) : 1.0;
     float baseSize = aSize * liftPhaseSize * domePhaseScale;
-    gl_PointSize = clamp(baseSize * uPixelRatio / max(2.2, -mvPosition.z), 1.4, 7.6);
+    gl_PointSize = clamp(baseSize * uPixelRatio / max(2.2, -mvPosition.z), 1.4, 9.2);
   }
 `;
 
@@ -138,7 +138,8 @@ const FRAGMENT_SHADER = /* glsl */ `
     if (circle < 0.01) discard;
 
     vec3 col = mix(uColorInk, uColorAccent, vAccent);
-    gl_FragColor = vec4(col, circle * vAlpha * vSoftness * 0.84);
+    float opacityScale = mix(vSoftness * 0.84, 1.0, vAccent);
+    gl_FragColor = vec4(col, circle * vAlpha * opacityScale);
   }
 `;
 
@@ -168,7 +169,7 @@ const MARKER_FRAGMENT = /* glsl */ `
     float dist = length(gl_PointCoord - vec2(0.5));
     if (dist > 0.5) discard;
 
-    // vWeight: 0 = standard node, 0.5 = 5th major node ring+dot, 1.0 = active Marker #3
+    // vWeight: 0 = standard node, 0.5 = 5th major node ring+dot, 1.0 = active Marker #1
     if (vWeight > 0.85) {
       float core = 1.0 - smoothstep(0.24, 0.34, dist);
       float halo = smoothstep(0.5, 0.42, dist) * smoothstep(0.32, 0.4, dist);
@@ -265,7 +266,7 @@ export function StoryParticles({
     }
   }, [isDark]);
 
-  // 4 leader hairlines radiating cleanly from Marker #3
+  // 4 leader hairlines radiating cleanly from Marker #1
   const labelOffsets = useMemo(
     () => [
       new THREE.Vector3(1.15, 0.98, 0.1),
@@ -291,13 +292,13 @@ export function StoryParticles({
     return arr;
   }, [buffers, labelOffsets]);
 
-  // Continuous ring track connecting all 40 markers
+  // Continuous ring track connecting all central-route markers
   const trackGeometry = useMemo(() => {
     const pts = buffers.ringMarkers.map((v) => v.clone());
     return new THREE.BufferGeometry().setFromPoints(pts);
   }, [buffers]);
 
-  // Radial spoke line from ring center to Marker #3
+  // Radial spoke line from ring center to Marker #1
   const spokeLineObj = useMemo(() => {
     const target = buffers.ringMarkers[buffers.targetMarkerIndex];
     const geom = new THREE.BufferGeometry().setFromPoints([
@@ -483,7 +484,7 @@ export function StoryParticles({
       </points>
 
       <group ref={ringGroupRef} visible={false}>
-        {/* Architectural circular ring guide connecting all 40 markers */}
+        {/* Architectural circular ring guide connecting all central routes */}
         <lineLoop ref={trackLineRef} geometry={trackGeometry}>
           <lineBasicMaterial
             color={isDark ? "#9BA3A6" : "#565B5E"}
@@ -492,10 +493,10 @@ export function StoryParticles({
           />
         </lineLoop>
 
-        {/* Radial spoke line connecting ring origin to Marker #3 */}
+        {/* Radial spoke line connecting ring origin to Marker #1 */}
         <primitive ref={targetBeamRef} object={spokeLineObj} />
 
-        {/* Concentric beacon ripple around Marker #3 */}
+        {/* Concentric beacon ripple around Marker #1 */}
         <mesh
           ref={pulseRingRef}
           position={targetMarkerPos}
@@ -511,7 +512,7 @@ export function StoryParticles({
           />
         </mesh>
 
-        {/* Single-draw-call crisp billboarded markers for all 40 departments */}
+        {/* Single-draw-call crisp billboarded markers for all central routes */}
         <points>
           <bufferGeometry>
             <bufferAttribute

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/scrollSetup";
-import { DEPARTMENTS } from "@/data/departments";
+import { DEPARTMENTS, DEPARTMENT_COUNT } from "@/data/departments";
 import { usePrefersReducedMotion } from "@/hooks/useMediaPreferences";
 import { cn } from "@/lib/utils";
 
@@ -22,53 +22,53 @@ interface SlipPreset {
 
 const SLIP_PRESETS: SlipPreset[] = [
   {
-    id: "water",
-    label: "Water main",
-    refCode: "Ref. Indore-W14",
-    deptId: 3,
-    department: "Water Supply & Sanitation",
+    id: "crop-insurance",
+    label: "Crop insurance",
+    refCode: "Ref. Agri-CI01",
+    deptId: 1,
+    department: "Ministry of Agriculture and Farmers Welfare",
     urgencyLabel: "High",
     urgencyLevel: 3,
     minDays: 8,
     maxDays: 30,
     expectedTime: "8 to 30 days",
-    policyPrefix: "The local water authority is expected to ",
-    policyHighlight: "inspect damaged mains",
+    policyPrefix: "The agriculture grievance route may review ",
+    policyHighlight: "a delayed crop insurance claim",
     policySuffix: ".",
   },
   {
-    id: "power",
-    label: "Fallen wire",
-    refCode: "Ref. Power-D04",
-    deptId: 4,
-    department: "Electricity / Power Distribution",
-    urgencyLabel: "Critical",
-    urgencyLevel: 4,
-    minDays: 1,
-    maxDays: 3,
-    expectedTime: "1 to 3 days",
-    policyPrefix: "Live conductor faults require ",
-    policyHighlight: "immediate feeder isolation and repair",
+    id: "rural-water",
+    label: "Rural water",
+    refCode: "Ref. JalShakti-J26",
+    deptId: 26,
+    department: "Ministry of Jal Shakti",
+    urgencyLabel: "Medium",
+    urgencyLevel: 2,
+    minDays: 15,
+    maxDays: 30,
+    expectedTime: "15 to 30 days",
+    policyPrefix: "A central drinking-water programme may review ",
+    policyHighlight: "a delayed rural water scheme",
     policySuffix: ".",
   },
   {
     id: "pension",
     label: "Pension delay",
-    refCode: "Ref. EPF-P27",
-    deptId: 27,
-    department: "Pension & Provident Fund",
+    refCode: "Ref. Pension-P58",
+    deptId: 58,
+    department: "Department of Pension and Pensioners Welfare",
     urgencyLabel: "Medium",
     urgencyLevel: 2,
     minDays: 15,
     maxDays: 42,
     expectedTime: "15 to 42 days",
-    policyPrefix: "Regional accounts offices must ",
-    policyHighlight: "reconcile stalled monthly disbursements",
+    policyPrefix: "The pension grievance route may review ",
+    policyHighlight: "a delayed pension disbursement",
     policySuffix: ".",
   },
 ];
 
-function FortyDotRing({
+function DepartmentDotRing({
   activeDeptId,
   onSelectDot,
 }: {
@@ -76,10 +76,10 @@ function FortyDotRing({
   onSelectDot: (deptId: number) => void;
 }) {
   const [hoveredDeptId, setHoveredDeptId] = useState<number | null>(null);
-  const count = 40;
-  const cx = 32;
-  const cy = 32;
-  const r = 24;
+  const count = DEPARTMENT_COUNT;
+  const cx = 40;
+  const cy = 40;
+  const r = 31;
   const shownDept = hoveredDeptId
     ? DEPARTMENTS[hoveredDeptId - 1]
     : DEPARTMENTS[activeDeptId - 1];
@@ -88,18 +88,18 @@ function FortyDotRing({
     <div className="flex items-center gap-3 shrink-0">
       <div className="hidden sm:block text-right">
         <span className="block text-[10px] font-mono uppercase tracking-[0.1em] text-[var(--muted)]">
-          Dept {String(shownDept.id).padStart(2, "0")} / 40
+          Dept {String(shownDept.id).padStart(2, "0")} / {DEPARTMENT_COUNT}
         </span>
         <span className="block text-xs text-[var(--text)] whitespace-nowrap">
           {hoveredDeptId ? shownDept.name : "Interactive ring"}
         </span>
       </div>
       <svg
-        width="64"
-        height="64"
-        viewBox="0 0 64 64"
+        width="80"
+        height="80"
+        viewBox="0 0 80 80"
         role="img"
-        aria-label={`Department ${activeDeptId} of 40 highlighted`}
+        aria-label={`Department ${activeDeptId} of ${DEPARTMENT_COUNT} highlighted`}
         className="shrink-0"
       >
         {Array.from({ length: count }).map((_, i) => {
@@ -114,7 +114,7 @@ function FortyDotRing({
               <circle
                 cx={x}
                 cy={y}
-                r={isTarget || isHovered ? 3.2 : 1.5}
+                r={isTarget || isHovered ? 3.2 : 0.9}
                 fill={
                   isTarget || isHovered ? "var(--accent)" : "var(--muted)"
                 }
@@ -288,7 +288,7 @@ export function AnswerSlipSection() {
                   >
                     {customDeptId ? activeDeptName : preset.department}
                   </p>
-                  <FortyDotRing
+                  <DepartmentDotRing
                     activeDeptId={activeDeptId}
                     onSelectDot={(id) => setCustomDeptId(id)}
                   />

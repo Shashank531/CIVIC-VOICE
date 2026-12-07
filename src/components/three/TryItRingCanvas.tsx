@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sampleDomePoints } from "./domeGeometry";
+import { DEPARTMENT_COUNT } from "@/data/departments";
 
 interface TryItSceneProps {
   activeDeptId: number;
@@ -42,10 +43,10 @@ const DOME_VERTEX = /* glsl */ `
     vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
-    float pt = (aAccent > 0.5 ? 2.4 : 1.75) + uPulse * 0.65;
-    gl_PointSize = clamp(pt * uPixelRatio * (5.2 / max(1.5, -mvPos.z)), 1.5, 5.2);
-    vAccent = aAccent * mix(0.35, 1.0, uMatched);
-    vAlpha = mix(0.46, 0.88, aAccent * uMatched + 0.35);
+    float pt = (aAccent > 0.5 ? 2.75 : 1.75) + uPulse * 0.65;
+    gl_PointSize = clamp(pt * uPixelRatio * (5.2 / max(1.5, -mvPos.z)), 1.5, 6.2);
+    vAccent = aAccent * mix(0.68, 1.0, uMatched);
+    vAlpha = mix(0.48, 0.98, aAccent * max(uMatched, 0.65) + 0.35);
   }
 `;
 
@@ -153,7 +154,7 @@ function drawMiniCardCanvas(
   ctx.fillText("COMPLAINT INPUT", pad, 44);
 
   const tag = hasMatch
-    ? `DEPT ${String(deptId).padStart(2, "0")} / 40`
+    ? `DEPT ${String(deptId).padStart(2, "0")} / ${DEPARTMENT_COUNT}`
     : "STANDBY";
   ctx.fillStyle = hasMatch ? "#C20114" : "rgba(12, 18, 12, 0.42)";
   const tw = ctx.measureText(tag).width;
@@ -384,7 +385,10 @@ function SculptureScene({
       const ratio = i / (FLOOR_DOTS - 1);
       const a = Math.PI * 1.12 - ratio * Math.PI * 1.24;
       dummy.position.set(Math.cos(a) * 1.68, -1.25, Math.sin(a) * 0.55);
-      const isSelected = hasMatch && i + 1 === activeDeptId;
+      const selectedDotIndex = Math.round(
+        ((activeDeptId - 1) / (DEPARTMENT_COUNT - 1)) * (FLOOR_DOTS - 1),
+      );
+      const isSelected = hasMatch && i === selectedDotIndex;
       dummy.scale.setScalar(isSelected ? 2.1 : i % 5 === 0 ? 1.1 : 0.72);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -461,7 +465,8 @@ function SculptureScene({
 
     // Calm slow rotation on Civic Voice Dome proportional to selected dept
     if (domeGroupRef.current) {
-      const deptYaw = ((activeDeptId - 1) / 40) * Math.PI * 0.35;
+      const deptYaw =
+        ((activeDeptId - 1) / (DEPARTMENT_COUNT - 1)) * Math.PI * 0.35;
       const idleSpin = Math.sin(t * 0.42) * 0.14;
       domeGroupRef.current.rotation.y = THREE.MathUtils.lerp(
         domeGroupRef.current.rotation.y,

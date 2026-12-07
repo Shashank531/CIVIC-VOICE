@@ -68,7 +68,7 @@ export function sampleDomePoints(count: number): DomeSample {
       x = cx + Math.cos(angle) * r;
       z = cz + Math.sin(angle) * r;
       y = -1.25 + rand() * 1.48;
-    } else if (p < 0.94) {
+    } else if (p < 0.935) {
       // Two-stepped plinth base
       const step = rand() < 0.5 ? 0 : 1;
       const halfW = step === 0 ? 2.15 : 2.38;
@@ -76,7 +76,7 @@ export function sampleDomePoints(count: number): DomeSample {
       x = (rand() * 2 - 1) * halfW;
       z = (rand() * 2 - 1) * depth;
       y = (step === 0 ? -1.35 : -1.55) + rand() * 0.12;
-    } else if (p < 0.965) {
+    } else if (p < 0.955) {
       // Encircling arc from Civic Voice logo
       const theta = -0.35 + rand() * 4.4;
       const r = 2.55 + (rand() - 0.5) * 0.05;
@@ -84,18 +84,52 @@ export function sampleDomePoints(count: number): DomeSample {
       z = Math.sin(theta) * r * 0.48;
       y = -1.38 + Math.sin(theta * 0.7) * 0.2;
     } else {
-      // Red verification badge circle on right side of plinth (excluding subtle checkmark arc)
-      const a = rand() * Math.PI * 2;
-      const r = 0.42 * Math.sqrt(rand());
-      const lx = Math.cos(a) * r;
-      const ly = Math.sin(a) * r;
-      x = 1.88 + lx;
-      y = -0.92 + ly;
-      z = 0.78 + (rand() - 0.5) * 0.04;
-      // Leave crisp checkmark notch un-accented for legibility
-      const onTickLeft = Math.abs(ly - (-0.8 * lx - 0.12)) < 0.055 && lx >= -0.18 && lx <= -0.02;
-      const onTickRight = Math.abs(ly - (0.95 * lx - 0.08)) < 0.055 && lx >= -0.04 && lx <= 0.22;
-      accent = onTickLeft || onTickRight ? 0.0 : 1.0;
+      // Crisp red verification badge + checkmark positioned clear to the right of the outer pillar
+      const badgeCx = 2.16;
+      const badgeCy = -0.78;
+      const badgeCz = 0.88;
+      const sub = rand();
+
+      let lx = 0;
+      let ly = 0;
+      if (sub < 0.42) {
+        // Dense outer circle border
+        const a = rand() * Math.PI * 2;
+        const r = 0.41 + (rand() - 0.5) * 0.055;
+        lx = Math.cos(a) * r;
+        ly = Math.sin(a) * r;
+      } else if (sub < 0.88) {
+        // Bold checkmark stroke (A -> B -> C)
+        const ax = -0.19;
+        const ay = 0.01;
+        const bx = -0.05;
+        const by = -0.16;
+        const cx = 0.21;
+        const cy = 0.17;
+        const useSecondLeg = rand() < 0.65;
+        const t = rand();
+        const sx = useSecondLeg ? bx + (cx - bx) * t : ax + (bx - ax) * t;
+        const sy = useSecondLeg ? by + (cy - by) * t : ay + (by - ay) * t;
+        const dx = useSecondLeg ? cx - bx : bx - ax;
+        const dy = useSecondLeg ? cy - by : by - ay;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const w = (rand() - 0.5) * 0.068;
+        lx = sx + nx * w;
+        ly = sy + ny * w;
+      } else {
+        // Subtle inner ring accent stipple away from tick center
+        const a = rand() * Math.PI * 2;
+        const r = 0.27 + rand() * 0.12;
+        lx = Math.cos(a) * r;
+        ly = Math.sin(a) * r;
+      }
+
+      x = badgeCx + lx;
+      y = badgeCy + ly;
+      z = badgeCz + (rand() - 0.5) * 0.03;
+      accent = 1.0;
     }
 
     positions[i * 3] = x;

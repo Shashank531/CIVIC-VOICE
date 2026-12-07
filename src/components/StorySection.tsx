@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/scrollSetup";
 import { sceneState } from "@/components/three/sceneStore";
 import { cn } from "@/lib/utils";
+import { DEPARTMENT_COUNT } from "@/data/departments";
 
 interface Chapter {
   numeral: string;
@@ -26,7 +27,7 @@ const CHAPTERS: Chapter[] = [
   {
     numeral: "03",
     title: "We route it.",
-    body: "Your complaint is matched against 40 departments.",
+    body: `Your complaint is matched to one of ${DEPARTMENT_COUNT} documented central routes.`,
     targetProgress: 0.62,
   },
   {
@@ -38,7 +39,7 @@ const CHAPTERS: Chapter[] = [
 ];
 
 const RING_LABELS = [
-  { key: "Department", value: "Water Supply & Sanitation", accent: true },
+  { key: "Department", value: "Ministry of Agriculture and Farmers Welfare", accent: true },
   { key: "Urgency", value: "High", accent: true },
   { key: "Expected time", value: "8 to 30 days", accent: false },
   { key: "Policy", value: "Policy found", accent: false },
@@ -54,23 +55,19 @@ function StaticChapterVisual({ index }: { index: number }) {
     return (
       <div className="rounded-lg border border-[var(--rule-strong)] bg-[var(--paper)] text-[var(--paper-ink)] p-6 sm:p-8">
         <p className="font-display text-xl sm:text-2xl leading-[1.5] tracking-[-0.015em]">
-          <span className="opacity-25">There has been no </span>
+          <span className="opacity-25">My </span>
           <span className="font-medium opacity-100 underline decoration-[#c20114]/60 underline-offset-4">
-            water
+            crop insurance claim
           </span>
-          <span className="opacity-25"> supply in </span>
+          <span className="opacity-25"> has been pending for </span>
           <span className="font-medium opacity-100 underline decoration-[#c20114]/60 underline-offset-4">
-            Ward 14, Indore
+            45 days
           </span>
-          <span className="opacity-25"> for </span>
+          <span className="opacity-25"> after crop damage in </span>
           <span className="font-medium opacity-100 underline decoration-[#c20114]/60 underline-offset-4">
-            6 days
+            Nashik district
           </span>
-          <span className="opacity-25">. The main </span>
-          <span className="font-medium opacity-100 underline decoration-[#c20114]/60 underline-offset-4">
-            pipeline
-          </span>
-          <span className="opacity-25"> near the school is broken.</span>
+          <span className="opacity-25">.</span>
         </p>
       </div>
     );
@@ -78,9 +75,9 @@ function StaticChapterVisual({ index }: { index: number }) {
 
   if (index === 1) {
     const clusters = [
-      { label: "Place", tokens: "Ward 14, Indore" },
-      { label: "Time", tokens: "6 days" },
-      { label: "Problem", tokens: "water · pipeline" },
+      { label: "Place", tokens: "Nashik district" },
+      { label: "Time", tokens: "45 days" },
+      { label: "Problem", tokens: "crop insurance claim" },
     ];
     return (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -102,7 +99,7 @@ function StaticChapterVisual({ index }: { index: number }) {
   }
 
   if (index === 2) {
-    const total = 40;
+    const total = DEPARTMENT_COUNT;
     const cx = 180;
     const cy = 96;
     const rx = 148;
@@ -113,14 +110,14 @@ function StaticChapterVisual({ index }: { index: number }) {
           viewBox="0 0 360 192"
           className="w-full h-auto max-h-[210px]"
           role="img"
-          aria-label="40 department markers on a tilted ring with complaint stream routing to department 3"
+          aria-label={`${DEPARTMENT_COUNT} central routes on a tilted ring, highlighting the Ministry of Agriculture and Farmers Welfare`}
         >
           <ellipse cx={cx} cy={cy} rx={rx} ry={ry} stroke="var(--rule)" strokeWidth="1" fill="none" />
           {Array.from({ length: total }).map((_, i) => {
             const angle = (i / total) * Math.PI * 2 - Math.PI / 2;
             const x = cx + Math.cos(angle) * rx;
             const y = cy + Math.sin(angle) * ry;
-            const isTarget = i === 2;
+            const isTarget = i === 0;
             return (
               <g key={i}>
                 {isTarget && (
@@ -143,7 +140,7 @@ function StaticChapterVisual({ index }: { index: number }) {
           })}
           <circle cx={cx} cy={cy + 50} r="4" fill="var(--text)" />
           <text x={cx} y={cy + 68} textAnchor="middle" className="fill-[var(--muted)] text-[10px]">
-            Cluster signal → Dept 03 · Water Supply &amp; Sanitation
+            Cluster signal → Dept 01 · Agriculture
           </text>
         </svg>
       </div>
@@ -153,7 +150,7 @@ function StaticChapterVisual({ index }: { index: number }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       {[
-        { label: "Department", value: "Water Supply & Sanitation", accent: true },
+        { label: "Department", value: "Ministry of Agriculture and Farmers Welfare", accent: true },
         { label: "Urgency", value: "High", accent: false },
         { label: "Expected time", value: "8 to 30 days", accent: false },
         { label: "Policy", value: "Policy found", accent: false },
@@ -430,7 +427,7 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
           Follow one complaint
         </h2>
 
-        {/* Projected 4 hairline labels joining Marker #3 (.72 - .86) */}
+        {/* Projected 4 hairline labels joining Marker #1 (.72 - .86) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-20"

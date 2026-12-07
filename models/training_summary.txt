@@ -1,0 +1,30 @@
+==========================================================================
+CIVIC VOICE — MODEL TRAINING SUMMARY
+==========================================================================
+Dataset: cpgrams_clean.csv | Total rows: 31500 | Train: 25200 | Test: 6300
+
+1. TRAINED MODELS SUMMARY
+--------------------------------------------------------------------------
+Task                     | Algorithm                | Accuracy  | Weighted F1
+--------------------------------------------------------------------------
+Department Classifier    | RandomForestClassifier   | 0.9856    | 0.9856     
+Urgency Classifier       | RandomForestClassifier   | 0.9752    | 0.9752     
+Resolution Classifier    | LogisticRegression       | 0.4811    | 0.4666     
+
+2. FEATURE SET COMPARISON (Department Classification / LogisticRegression)
+--------------------------------------------------------------------------
+Feature Set                          | Shape            | Accuracy 
+--------------------------------------------------------------------------
+Set 1: Bag of Words                  | (25200, 5000)    | 0.9965   
+Set 2: TF-IDF                        | (25200, 5000)    | 0.9875   
+Set 3: Combined + RFE (500)          | (25200, 500)     | 0.8605   
+
+3. STEMMING VS LEMMATIZATION (RandomForestClassifier on Combined + RFE)
+--------------------------------------------------------------------------
+Normalization Method                 | Accuracy 
+--------------------------------------------------------------------------
+Stemming (PorterStemmer)             | 0.9849   
+Lemmatization (SpaCy)                | 0.9856   
+--------------------------------------------------------------------------
+Better performing method: Lemmatization (Delta = 0.0006)
+==========================================================================

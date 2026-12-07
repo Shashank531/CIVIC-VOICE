@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { WebGLErrorBoundary } from "@/components/three/WebGLErrorBoundary";
 import { cn } from "@/lib/utils";
+import { DEPARTMENT_COUNT } from "@/data/departments";
 
 const LazyTryItRingCanvas = lazy(() =>
   import("@/components/three/TryItRingCanvas").then((mod) => ({
@@ -83,7 +84,9 @@ function StaticRouteSchematic({
         const t = idx / 19;
         const x = 40 + t * 240;
         const y = 198 + Math.sin(t * Math.PI) * 8;
-        const isSel = hasMatch && Math.round(t * 39) + 1 === activeDeptId;
+        const isSel =
+          hasMatch &&
+          Math.round(t * (DEPARTMENT_COUNT - 1)) + 1 === activeDeptId;
         return (
           <circle
             key={idx}
@@ -158,7 +161,9 @@ export function TryItVisualizer({
       <div className="flex items-center justify-between border-b border-[var(--rule)] pb-2.5 text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
         <span>{hasMatch ? "Live route trajectory" : "Complaint -> Department"}</span>
         <span className="font-mono text-[var(--accent)]">
-          {hasMatch ? `DEPT ${deptTag} / 40` : "AWAITING INPUT"}
+          {hasMatch
+            ? `DEPT ${deptTag} / ${DEPARTMENT_COUNT}`
+            : "AWAITING INPUT"}
         </span>
       </div>
 
@@ -212,7 +217,9 @@ export function TryItVisualizer({
             className="font-display text-lg sm:text-xl leading-snug tracking-[-0.015em] text-[var(--text)]"
             style={{ fontVariationSettings: '"opsz" 72, "wght" 460' }}
           >
-            {hasMatch ? activeDeptName : "Example: Water Supply & Sanitation"}
+            {hasMatch
+              ? activeDeptName
+              : "Example: Ministry of Agriculture and Farmers Welfare"}
           </p>
           <span className="text-[11px] font-mono uppercase tracking-[0.1em] text-[var(--muted)] shrink-0">
             {show3D ? "Drag to orbit" : ""}
@@ -220,13 +227,19 @@ export function TryItVisualizer({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
-          <span>
-            Urgency:{" "}
-            <strong className="font-medium text-[var(--accent)]">
-              {urgency}
-            </strong>
-          </span>
-          <span>Window: {expectedTime}</span>
+          {hasMatch ? (
+            <>
+              <span>
+                Preview urgency:{" "}
+                <strong className="font-medium text-[var(--accent)]">
+                  {urgency}
+                </strong>
+              </span>
+              <span>Estimated window: {expectedTime}</span>
+            </>
+          ) : (
+            <span>Try one of the sample complaints to see a demo route.</span>
+          )}
         </div>
       </div>
     </div>

@@ -70,7 +70,7 @@ Currently connects 92 Central Ministries, Departments and Organizations with 36 
 51. Ministry of Minority Affairs
 52. Ministry of Ports and Waterways
 53. Ministry of Shipping
-54. Ministry of Cooperation
+54. Ministry of Ayurveda (under AYUSH)
 
 ### Independent Departments under PMO (9)
 55. Department of Atomic Energy

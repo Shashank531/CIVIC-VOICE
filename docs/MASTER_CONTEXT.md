@@ -180,7 +180,7 @@ civic-complaint-system/
 75. Department of Higher Education
 76. Department of School Education and Literacy
 77. Department of Health and Family Welfare
-78. Department of Pharmaceuticals
+78. National Security Council Secretariat
 79. Department of Financial Services
 80. Department of Economic Affairs
 81. Department of Expenditure

@@ -1,15 +1,20 @@
+import { useNavigate } from "react-router-dom";
 import { CivicVoiceLogo } from "@/components/CivicVoiceLogo";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { CrowdCanvas } from "@/components/skiper/skiper39";
+import { useAuth } from "@/context/AuthContext";
 import type { ComingSoonPayload } from "@/components/ComingSoonModal";
+import { DEPARTMENT_COUNT } from "@/data/departments";
 
 interface CrowdFooterSectionProps {
-  onOpenComingSoon: (payload: ComingSoonPayload) => void;
+  onOpenComingSoon?: (payload: ComingSoonPayload) => void;
 }
 
 export function CrowdFooterSection({
-  onOpenComingSoon,
+  onOpenComingSoon: _onOpenComingSoon,
 }: CrowdFooterSectionProps) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   return (
     <div className="section-spacer min-h-[100svh] border-t border-[var(--rule)] bg-[var(--bg)] flex flex-col justify-end pt-16 md:pt-24">
       {/* Section 8: Closing human statement + Crowd walking directly on the footer top hairline */}
@@ -29,12 +34,7 @@ export function CrowdFooterSection({
             <div className="col-span-4 md:col-start-9 md:col-span-4 flex flex-col sm:flex-row md:flex-col lg:flex-row md:items-start lg:items-center gap-4 md:justify-end">
               <PrimaryButton
                 type="button"
-                onClick={() =>
-                  onOpenComingSoon({
-                    actionLabel: "File a complaint",
-                    targetPath: "/file",
-                  })
-                }
+                onClick={() => navigate("/file")}
               >
                 File a complaint
               </PrimaryButton>
@@ -119,12 +119,7 @@ export function CrowdFooterSection({
                 <li>
                   <button
                     type="button"
-                    onClick={() =>
-                      onOpenComingSoon({
-                        actionLabel: "File a complaint",
-                        targetPath: "/file",
-                      })
-                    }
+                    onClick={() => navigate("/file")}
                     className="hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-sm"
                   >
                     File a complaint
@@ -133,29 +128,19 @@ export function CrowdFooterSection({
                 <li>
                   <button
                     type="button"
-                    onClick={() =>
-                      onOpenComingSoon({
-                        actionLabel: "Sign in",
-                        targetPath: "/sign-in",
-                      })
-                    }
+                    onClick={() => navigate(user ? "/dashboard" : "/sign-in")}
                     className="hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-sm"
                   >
-                    Sign in
+                    {user ? `Dashboard (${user.user_code})` : "Sign in"}
                   </button>
                 </li>
                 <li>
                   <button
                     type="button"
-                    onClick={() =>
-                      onOpenComingSoon({
-                        actionLabel: "See all 40 departments",
-                        targetPath: "/departments",
-                      })
-                    }
+                    onClick={() => navigate("/departments")}
                     className="hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-sm"
                   >
-                    See all 40
+                    See all {DEPARTMENT_COUNT}
                   </button>
                 </li>
               </ul>

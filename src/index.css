@@ -96,6 +96,58 @@ body {
   caret-color: var(--accent);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 950ms;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  ::view-transition-old(root) {
+    animation-name: civic-theme-hold;
+  }
+
+  ::view-transition-new(root) {
+    animation-name: civic-theme-reveal;
+  }
+
+  @keyframes civic-theme-hold {
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes civic-theme-reveal {
+    from {
+      clip-path: circle(
+        20px at var(--theme-transition-x, 50vw) var(--theme-transition-y, 50vh)
+      );
+    }
+    to {
+      clip-path: circle(
+        150vmax at var(--theme-transition-x, 50vw) var(--theme-transition-y, 50vh)
+      );
+    }
+  }
+
+  :root.theme-transitioning,
+  :root.theme-transitioning *,
+  :root.theme-transitioning *::before,
+  :root.theme-transitioning *::after {
+    transition-property:
+      color,
+      background-color,
+      border-color,
+      outline-color,
+      text-decoration-color,
+      fill,
+      stroke,
+      box-shadow !important;
+    transition-duration: 700ms !important;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+}
+
 ::selection {
   background-color: var(--tint);
   color: var(--text);
@@ -207,6 +259,51 @@ dialog.civic-dialog::backdrop {
   font-weight: 500;
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html.custom-cursor-enabled,
+  html.custom-cursor-enabled *,
+  html.custom-cursor-enabled *::before,
+  html.custom-cursor-enabled *::after {
+    cursor: none !important;
+  }
+
+  html.custom-cursor-enabled input,
+  html.custom-cursor-enabled textarea,
+  html.custom-cursor-enabled [contenteditable="true"] {
+    cursor: text !important;
+  }
+
+  html.custom-cursor-enabled select {
+    cursor: pointer !important;
+  }
+}
+
+.custom-cursor-orbit {
+  position: absolute;
+  inset: -4px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0.45;
+  animation: civic-cursor-orbit 8s linear infinite;
+}
+
+.custom-cursor-orbit::after {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  content: "";
+}
+
+@keyframes civic-cursor-orbit {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 @media (forced-colors: active) {

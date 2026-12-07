@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 
 export type Theme = "light" | "dark";
 
@@ -16,8 +17,10 @@ interface ThemeContextValue {
 }
 
 const STORAGE_KEY = "civic-voice-theme";
+const THEME_TRANSITION_DURATION_MS = 700;
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
+let themeTransitionTimeout: number | undefined;
 
 function getInitialTheme(): Theme {
   if (typeof window === "undefined") return "light";
@@ -44,31 +47,69 @@ function applyThemeToDocument(theme: Theme, persistOverride: boolean) {
   }
 }
 
+function transitionTheme(update: () => void) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    update();
+    return;
+  }
+
+  if (typeof document.startViewTransition === "function") {
+    const root = document.documentElement;
+    const toggle = document.querySelector<HTMLButtonElement>(
+      'button[aria-label^="Switch to"]',
+    );
+    const rect = toggle?.getBoundingClientRect();
+    root.style.setProperty(
+      "--theme-transition-x",
+      `${rect ? rect.left + rect.width / 2 : window.innerWidth / 2}px`,
+    );
+    root.style.setProperty(
+      "--theme-transition-y",
+      `${rect ? rect.top + rect.height / 2 : window.innerHeight / 2}px`,
+    );
+    document.startViewTransition(() => flushSync(update));
+    return;
+  }
+
+  const root = document.documentElement;
+  root.classList.add("theme-transitioning");
+  if (themeTransitionTimeout !== undefined) {
+    window.clearTimeout(themeTransitionTimeout);
+  }
+  flushSync(update);
+  themeTransitionTimeout = window.setTimeout(() => {
+    root.classList.remove("theme-transitioning");
+    themeTransitionTimeout = undefined;
+  }, THEME_TRANSITION_DURATION_MS);
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(getInitialTheme);
 
+  const commitTheme = useCallback(
+    (next: Theme, persistOverride: boolean, persist: boolean) => {
+      transitionTheme(() => {
+        setThemeState(next);
+        applyThemeToDocument(next, persistOverride);
+        if (persist) {
+          try {
+            localStorage.setItem(STORAGE_KEY, next);
+          } catch {
+            // Ignore storage write errors
+          }
+        }
+      });
+    },
+    [],
+  );
+
   const setTheme = useCallback((next: Theme) => {
-    setThemeState(next);
-    applyThemeToDocument(next, true);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Ignore storage write errors
-    }
-  }, []);
+    commitTheme(next, true, true);
+  }, [commitTheme]);
 
   const toggleTheme = useCallback(() => {
-    setThemeState((prev) => {
-      const next: Theme = prev === "dark" ? "light" : "dark";
-      applyThemeToDocument(next, true);
-      try {
-        localStorage.setItem(STORAGE_KEY, next);
-      } catch {
-        // Ignore storage write errors
-      }
-      return next;
-    });
-  }, []);
+    commitTheme(theme === "dark" ? "light" : "dark", true, true);
+  }, [commitTheme, theme]);
 
   useEffect(() => {
     let hasSaved = false;
@@ -89,19 +130,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         // Ignore storage read errors
       }
       const next: Theme = event.matches ? "dark" : "light";
-      setThemeState(next);
-      applyThemeToDocument(next, false);
+      commitTheme(next, false, false);
     };
 
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== STORAGE_KEY) return;
       if (event.newValue === "light" || event.newValue === "dark") {
-        setThemeState(event.newValue);
-        applyThemeToDocument(event.newValue, true);
+        commitTheme(event.newValue, true, false);
       } else {
         const sys: Theme = media.matches ? "dark" : "light";
-        setThemeState(sys);
-        applyThemeToDocument(sys, false);
+        commitTheme(sys, false, false);
       }
     };
 
@@ -111,7 +149,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       media.removeEventListener("change", handleMediaChange);
       window.removeEventListener("storage", handleStorage);
     };
-  }, [theme]);
+  }, [commitTheme, theme]);
 
   const value = useMemo(
     () => ({ theme, toggleTheme, setTheme }),

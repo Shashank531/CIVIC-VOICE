@@ -1,9 +1,13 @@
 import { useEffect, useId, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import type { ComingSoonPayload } from "@/components/ComingSoonModal";
 import { TryItVisualizer } from "@/components/three/TryItVisualizer";
 import { useTheme } from "@/context/ThemeContext";
+import { useAuth } from "@/context/AuthContext";
 import { DEPARTMENTS, type Department } from "@/data/departments";
+import { analyzeComplaint } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 export interface TryDraftPreset {
@@ -19,9 +23,9 @@ interface TryItSectionProps {
 }
 
 const SAMPLE_CHIPS = [
-  "No water for 6 days",
-  "Fallen electric wire",
-  "Pension not credited",
+  "My crop insurance claim is still unpaid",
+  "My pension has not been credited",
+  "My LPG subsidy has not been credited",
 ] as const;
 
 interface ClassificationResult {
@@ -38,158 +42,76 @@ const KEYWORD_RULES: ReadonlyArray<{
   terms: string[];
 }> = [
   {
-    deptId: 9,
-    urgency: "Critical",
-    expectedTime: "Immediate to 2 days",
-    terms: ["fire", "smoke", "cylinder", "burn", "blaze", "extinguish"],
-  },
-  {
-    deptId: 4,
-    urgency: "Critical",
-    expectedTime: "1 to 7 days",
-    terms: [
-      "wire",
-      "electric",
-      "electricity",
-      "power",
-      "transformer",
-      "voltage",
-      "outage",
-      "meter",
-      "shock",
-    ],
-  },
-  {
-    deptId: 7,
-    urgency: "Critical",
-    expectedTime: "2 to 14 days",
-    terms: ["police", "theft", "assault", "fir", "harass", "crime", "stolen"],
-  },
-  {
-    deptId: 10,
-    urgency: "Critical",
-    expectedTime: "Immediate to 5 days",
-    terms: ["flood", "landslide", "cyclone", "earthquake", "collapse", "relief"],
-  },
-  {
-    deptId: 14,
-    urgency: "Critical",
-    expectedTime: "3 to 14 days",
-    terms: ["woman", "women", "child", "anganwadi", "nutrition", "minor"],
-  },
-  {
-    deptId: 3,
+    deptId: 1,
     urgency: "High",
-    expectedTime: "8 to 30 days",
-    terms: [
-      "water",
-      "pipeline",
-      "sewage",
-      "borewell",
-      "tap",
-      "supply",
-      "drainage",
-      "contaminated",
-    ],
-  },
-  {
-    deptId: 27,
-    urgency: "Medium",
-    expectedTime: "15 to 45 days",
-    terms: ["pension", "provident", "epf", "pf", "retire", "gratuity", "arrears"],
-  },
-  {
-    deptId: 5,
-    urgency: "High",
-    expectedTime: "10 to 30 days",
-    terms: ["road", "pothole", "highway", "bridge", "flyover", "tar", "footpath"],
-  },
-  {
-    deptId: 2,
-    urgency: "Medium",
-    expectedTime: "5 to 15 days",
-    terms: [
-      "garbage",
-      "waste",
-      "streetlight",
-      "lamp",
-      "sanitation",
-      "sweeping",
-      "ward",
-      "municipal",
-    ],
-  },
-  {
-    deptId: 11,
-    urgency: "High",
-    expectedTime: "3 to 15 days",
-    terms: ["hospital", "clinic", "doctor", "medicine", "ambulance", "health"],
-  },
-  {
-    deptId: 12,
-    urgency: "Medium",
-    expectedTime: "14 to 30 days",
-    terms: ["school", "classroom", "teacher", "textbook", "mid-day"],
-  },
-  {
-    deptId: 13,
-    urgency: "Medium",
-    expectedTime: "15 to 45 days",
-    terms: ["university", "college", "hostel", "degree", "exam"],
-  },
-  {
-    deptId: 17,
-    urgency: "High",
-    expectedTime: "7 to 21 days",
-    terms: ["bank", "atm", "upi", "loan", "fraud", "cheque"],
-  },
-  {
-    deptId: 20,
-    urgency: "Medium",
-    expectedTime: "7 to 20 days",
-    terms: ["train", "railway", "station", "coach", "ticket"],
-  },
-  {
-    deptId: 22,
-    urgency: "Low",
-    expectedTime: "7 to 15 days",
-    terms: ["telecom", "network", "broadband", "sim", "signal", "spam"],
-  },
-  {
-    deptId: 28,
-    urgency: "High",
-    expectedTime: "10 to 30 days",
-    terms: ["crop", "farmer", "urea", "mandi", "irrigation", "seeds"],
-  },
-  {
-    deptId: 30,
-    urgency: "High",
-    expectedTime: "5 to 15 days",
-    terms: ["ration", "pds", "grain", "wheat", "dealer"],
-  },
-  {
-    deptId: 31,
-    urgency: "Medium",
-    expectedTime: "30 days statutory",
-    terms: ["rti", "disclosure", "appeal", "pio"],
-  },
-  {
-    deptId: 33,
-    urgency: "Medium",
     expectedTime: "15 to 30 days",
-    terms: ["passport", "visa", "immigration", "embassy"],
+    terms: ["crop", "farmer", "pm-kisan", "pm kisan", "seed", "harvest"],
+  },
+  {
+    deptId: 58,
+    urgency: "Medium",
+    expectedTime: "15 to 45 days",
+    terms: ["pension", "pensioner", "retirement"],
   },
   {
     deptId: 34,
-    urgency: "Medium",
-    expectedTime: "10 to 25 days",
-    terms: ["aadhaar", "uidai", "biometric", "enrolment"],
+    urgency: "High",
+    expectedTime: "7 to 21 days",
+    terms: ["lpg", "cooking gas", "cylinder", "refill subsidy"],
   },
   {
-    deptId: 40,
+    deptId: 14,
+    urgency: "Medium",
+    expectedTime: "15 to 30 days",
+    terms: ["school", "university", "college", "scholarship", "exam", "teacher"],
+  },
+  {
+    deptId: 26,
     urgency: "High",
-    expectedTime: "3 to 14 days",
-    terms: ["lpg", "gas", "png", "cooking", "refill"],
+    expectedTime: "10 to 30 days",
+    terms: ["jal jeevan", "drinking water scheme", "water resources", "irrigation"],
+  },
+  {
+    deptId: 21,
+    urgency: "High",
+    expectedTime: "7 to 21 days",
+    terms: ["central hospital", "central health", "medicine", "vaccination"],
+  },
+  {
+    deptId: 27,
+    urgency: "High",
+    expectedTime: "15 to 45 days",
+    terms: ["provident fund", "epf", "labour", "unpaid wages", "workplace safety"],
+  },
+  {
+    deptId: 37,
+    urgency: "High",
+    expectedTime: "7 to 20 days",
+    terms: ["railway", "train", "rail ticket", "rail refund", "railway station"],
+  },
+  {
+    deptId: 72,
+    urgency: "Medium",
+    expectedTime: "7 to 21 days",
+    terms: ["telecom", "broadband", "mobile network", "telephone", "signal"],
+  },
+  {
+    deptId: 78,
+    urgency: "High",
+    expectedTime: "10 to 30 days",
+    terms: ["bank", "banking", "loan", "financial services", "account"],
+  },
+  {
+    deptId: 81,
+    urgency: "Medium",
+    expectedTime: "15 to 30 days",
+    terms: ["income tax", "tax refund", "tax return", "tds", "revenue department"],
+  },
+  {
+    deptId: 17,
+    urgency: "Medium",
+    expectedTime: "15 to 30 days",
+    terms: ["passport", "visa", "embassy", "consular"],
   },
 ];
 
@@ -201,11 +123,23 @@ function classifyComplaint(
 
   if (!normalized) {
     return {
-      department: DEPARTMENTS[2],
-      urgency: "High",
-      expectedTime: "8 to 30 days",
+      department: DEPARTMENTS[0],
+      urgency: "Low",
+      expectedTime: "Not estimated",
       hasMatch: false,
     };
+  }
+
+  if (pinnedDeptId) {
+    const pinned = DEPARTMENTS.find((d) => d.id === pinnedDeptId);
+    if (pinned) {
+      return {
+        department: pinned,
+        urgency: "Medium",
+        expectedTime: "10 to 30 days",
+        hasMatch: true,
+      };
+    }
   }
 
   for (const rule of KEYWORD_RULES) {
@@ -216,18 +150,6 @@ function classifyComplaint(
         department: dept,
         urgency: rule.urgency,
         expectedTime: rule.expectedTime,
-        hasMatch: true,
-      };
-    }
-  }
-
-  if (pinnedDeptId) {
-    const pinned = DEPARTMENTS.find((d) => d.id === pinnedDeptId);
-    if (pinned) {
-      return {
-        department: pinned,
-        urgency: "Medium",
-        expectedTime: "10 to 30 days",
         hasMatch: true,
       };
     }
@@ -249,28 +171,28 @@ function classifyComplaint(
     }
   }
 
-  // General municipal / public works fallback when plain English doesn't match a keyword
-  const defaultGeneral =
-    normalized.length > 18 ? DEPARTMENTS[1] : DEPARTMENTS[0];
   return {
-    department: defaultGeneral,
-    urgency: "Medium",
-    expectedTime: "10 to 30 days",
-    hasMatch: true,
+    department: DEPARTMENTS[0],
+    urgency: "Low",
+    expectedTime: "Not estimated",
+    hasMatch: false,
   };
 }
 
 export function TryItSection({
   enable3D,
   draftPreset,
-  onOpenComingSoon,
 }: TryItSectionProps) {
   const { theme } = useTheme();
+  const { user, refreshUser } = useAuth();
+  const navigate = useNavigate();
   const [complaintText, setComplaintText] = useState("");
   const [pinnedDeptId, setPinnedDeptId] = useState<number | undefined>(
     undefined,
   );
   const [pulseKey, setPulseKey] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const textareaId = useId();
   const hintId = useId();
 
@@ -278,6 +200,7 @@ export function TryItSection({
     if (!draftPreset) return;
     setComplaintText(draftPreset.text);
     setPinnedDeptId(draftPreset.deptId);
+    setError(null);
     setPulseKey((prev) => prev + 1);
   }, [draftPreset]);
 
@@ -289,22 +212,53 @@ export function TryItSection({
   const handleChipClick = (chip: string) => {
     setComplaintText(chip);
     setPinnedDeptId(undefined);
+    setError(null);
     setPulseKey((prev) => prev + 1);
   };
 
   const handleTextChange = (value: string) => {
     setComplaintText(value);
     setPinnedDeptId(undefined);
+    if (error) setError(null);
     setPulseKey((prev) => prev + 1);
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    onOpenComingSoon({
-      actionLabel: "Analyse complaint",
-      targetPath: "/file",
-      draftText: complaintText,
-    });
+    const trimmed = complaintText.trim();
+    if (!trimmed || trimmed.length < 10) {
+      setError("Please describe your complaint in at least 10 characters");
+      return;
+    }
+
+    if (!user?.user_code) {
+      navigate("/sign-in", {
+        state: {
+          redirectTo: "/file",
+          prefill: trimmed,
+          message:
+            "Sign in with your Citizen Code first to analyze and save your complaint.",
+        },
+      });
+      return;
+    }
+
+    setError(null);
+    setIsLoading(true);
+    try {
+      const apiResult = await analyzeComplaint(trimmed, user.user_code);
+      await refreshUser();
+      const target = apiResult.complaint_ref
+        ? `/results?ref=${encodeURIComponent(apiResult.complaint_ref)}`
+        : "/results";
+      navigate(target, {
+        state: { result: apiResult, complaint: complaintText },
+      });
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -333,6 +287,11 @@ export function TryItSection({
                 Type your complaint or choose one of the three sample issues
                 below.
               </span>
+              <p className="mb-4 text-sm leading-relaxed text-[var(--muted)]">
+                {user
+                  ? `Signed in as ${user.display_name} (${user.user_code}) — analyzed complaints are saved to your Dashboard.`
+                  : "Connected to live NLP models across 97 ministries. Sign in with a short code anytime to save your history."}
+              </p>
 
               <textarea
                 id={textareaId}
@@ -354,8 +313,10 @@ export function TryItSection({
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
                 <span>
                   {result.hasMatch
-                    ? `Matched to Dept. ${String(result.department.id).padStart(2, "0")}: ${result.department.name}`
-                    : "Start typing or pick a sample below to trace the route."}
+                    ? `Demo match · Dept. ${String(result.department.id).padStart(2, "0")}: ${result.department.name}`
+                    : complaintText.trim()
+                      ? "No central route matched in this preview. Try a central-service issue."
+                      : "Start typing or pick a sample below to preview a route."}
                 </span>
                 {complaintText.trim().length > 0 && (
                   <button
@@ -395,12 +356,35 @@ export function TryItSection({
                   })}
                 </div>
 
+                {error && (
+                  <p
+                    role="alert"
+                    className="text-sm font-medium text-[var(--accent)]"
+                  >
+                    {error}
+                  </p>
+                )}
+
                 <div>
                   <PrimaryButton
                     type="submit"
-                    className="w-full sm:w-auto shrink-0"
+                    disabled={isLoading}
+                    className={cn(
+                      "w-full sm:w-auto shrink-0",
+                      isLoading && "opacity-75 cursor-wait",
+                    )}
                   >
-                    Analyse complaint
+                    {isLoading ? (
+                      <>
+                        <Loader2
+                          className="h-4 w-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                        <span>Analyzing your complaint...</span>
+                      </>
+                    ) : (
+                      "Analyse complaint"
+                    )}
                   </PrimaryButton>
                 </div>
               </div>

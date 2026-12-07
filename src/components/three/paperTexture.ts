@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { DEPARTMENT_COUNT } from "@/data/departments";
 
 export interface SheetTextureResult {
   map: THREE.CanvasTexture;
@@ -21,15 +22,13 @@ interface TextToken {
 }
 
 const TOKENS: TextToken[] = [
-  { text: "“There has been no ", role: 0 },
-  { text: "water", role: 3 },
-  { text: " supply in ", role: 0 },
-  { text: "Ward 14, Indore", role: 1 },
-  { text: " for ", role: 0 },
-  { text: "6 days", role: 2 },
-  { text: ". The main ", role: 0 },
-  { text: "pipeline", role: 3 },
-  { text: " near the school is broken.”", role: 0 },
+  { text: "“My ", role: 0 },
+  { text: "crop insurance claim", role: 3 },
+  { text: " has been pending for ", role: 0 },
+  { text: "45 days", role: 2 },
+  { text: " after crop damage in ", role: 0 },
+  { text: "Nashik district", role: 1 },
+  { text: ".”", role: 0 },
 ];
 
 /**
@@ -264,7 +263,7 @@ export function createSheetTexture(
   ctx.textBaseline = "top";
   ctx.fillText("Routing target", padX, footerY);
 
-  const deptLabel = "Dept. 03 / 40";
+  const deptLabel = `Dept. 01 / ${DEPARTMENT_COUNT}`;
   ctx.fillStyle = red;
   const deptW = ctx.measureText(deptLabel).width;
   ctx.fillText(deptLabel, width - padX - deptW, footerY);

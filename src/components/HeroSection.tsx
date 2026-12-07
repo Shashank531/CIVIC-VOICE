@@ -1,9 +1,11 @@
 import { useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import type { ComingSoonPayload } from "@/components/ComingSoonModal";
 import { gsap, SplitText, useGSAP } from "@/lib/scrollSetup";
 import { sceneState } from "@/components/three/sceneStore";
 import { usePrefersReducedMotion } from "@/hooks/useMediaPreferences";
+import { DEPARTMENT_COUNT } from "@/data/departments";
 
 interface HeroSectionProps {
   onOpenComingSoon: (payload: ComingSoonPayload) => void;
@@ -22,21 +24,19 @@ function StaticHeroSheet() {
       </div>
 
       <blockquote className="my-auto py-2 font-display text-[0.875rem] sm:text-[1rem] lg:text-[1.0625rem] leading-[1.35] tracking-[-0.015em] text-[#0c120c]">
-        &ldquo;There has been no water supply in{" "}
+        &ldquo;My crop insurance claim has been pending for 45 days after crop damage in{" "}
         <span className="underline decoration-[#c20114]/65 decoration-1 underline-offset-4">
-          Ward 14, Indore
-        </span>{" "}
-        for{" "}
-        <span className="underline decoration-[#c20114]/65 decoration-1 underline-offset-4">
-          6 days
+          Nashik
         </span>
-        . The main pipeline near the school is broken.&rdquo;
+        .&rdquo;
       </blockquote>
 
       <div className="space-y-1.5 border-t border-black/12 pt-2.5">
         <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-black/60">
           <span>Routing target</span>
-          <span className="font-medium text-[#c20114]">Dept. 03 / 40</span>
+          <span className="font-medium text-[#c20114]">
+            Dept. 01 / {DEPARTMENT_COUNT}
+          </span>
         </div>
         <div className="h-[2px] w-full bg-black/8 overflow-hidden">
           <div className="h-full w-3/4 bg-[#c20114]" />
@@ -52,9 +52,10 @@ function StaticHeroSheet() {
  * - Mobile: Sheet in the top 42%, headline + support + full-width button below.
  */
 export function HeroSection({
-  onOpenComingSoon,
+  onOpenComingSoon: _onOpenComingSoon,
   showStaticSheet,
 }: HeroSectionProps) {
+  const navigate = useNavigate();
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const supportRef = useRef<HTMLDivElement>(null);
@@ -198,19 +199,14 @@ export function HeroSection({
               className="flex flex-col gap-5 max-w-[44ch]"
             >
               <p className="text-[0.9375rem] md:text-base leading-[1.58] text-[var(--muted)]">
-                Describe the problem in your own words. See which department
-                handles it, how urgent it looks, how long it may take, and what
-                the policy says.
+                Describe a central-government service complaint in your own
+                words. See the likely ministry or department, urgency, expected
+                resolution window, and a plain-language policy summary.
               </p>
 
               <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-5">
                 <PrimaryButton
-                  onClick={() =>
-                    onOpenComingSoon({
-                      actionLabel: "File a complaint",
-                      targetPath: "/file",
-                    })
-                  }
+                  onClick={() => navigate("/file")}
                   className="w-full sm:w-auto"
                 >
                   File a complaint
@@ -230,7 +226,7 @@ export function HeroSection({
 
       <div ref={footerCueRef} className="civic-container mt-4 md:mt-6">
         <div className="border-t border-[var(--rule)] pt-3.5 flex items-start justify-between gap-4 text-xs sm:text-[0.8125rem] text-[var(--muted)]">
-          <span>40 departments</span>
+          <span>{DEPARTMENT_COUNT} central routes</span>
 
           <div className="flex items-start gap-3 text-right">
             <span>Scroll to follow one complaint</span>

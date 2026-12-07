@@ -1,8 +1,17 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Lenis from "lenis";
+import ResultsPage from "@/pages/ResultsPage";
+import DepartmentsPage from "@/pages/DepartmentsPage";
+import AboutPage from "@/pages/AboutPage";
+import SignInPage from "@/pages/SignInPage";
+import FileComplaintPage from "@/pages/FileComplaintPage";
+import DashboardPage from "@/pages/DashboardPage";
+import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { Header } from "@/components/Header";
 import { BackgroundAudioControl } from "@/components/BackgroundAudioControl";
+import { CustomCursor } from "@/components/CustomCursor";
 import { HeroSection } from "@/components/HeroSection";
 import { ProblemSection } from "@/components/ProblemSection";
 import { StorySection } from "@/components/StorySection";
@@ -118,7 +127,6 @@ function CivicVoicePage() {
       )}
 
       <Header onOpenComingSoon={setComingSoon} />
-      <BackgroundAudioControl />
 
       <main id="main-content" tabIndex={-1} className="relative z-10 outline-none">
         <HeroSection
@@ -145,14 +153,28 @@ function CivicVoicePage() {
         payload={comingSoon}
         onClose={() => setComingSoon(null)}
       />
+      <CustomCursor />
     </div>
   );
 }
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <CivicVoicePage />
-    </ThemeProvider>
+    <BrowserRouter>
+      <ThemeProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/" element={<CivicVoicePage />} />
+            <Route path="/sign-in" element={<SignInPage />} />
+            <Route path="/file" element={<FileComplaintPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/results" element={<ResultsPage />} />
+            <Route path="/departments" element={<DepartmentsPage />} />
+            <Route path="/about" element={<AboutPage />} />
+          </Routes>
+          <BackgroundAudioControl />
+        </AuthProvider>
+      </ThemeProvider>
+    </BrowserRouter>
   );
 }

@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { LayoutDashboard, Menu, X } from "lucide-react";
 import { CivicVoiceLogo } from "@/components/CivicVoiceLogo";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ThemeToggleButton2 } from "@/components/skiper/skiper4";
+import { useAuth } from "@/context/AuthContext";
 import type { ComingSoonPayload } from "@/components/ComingSoonModal";
 import { cn } from "@/lib/utils";
 
 interface HeaderProps {
-  onOpenComingSoon: (payload: ComingSoonPayload) => void;
+  onOpenComingSoon?: (payload: ComingSoonPayload) => void;
 }
 
-export function Header({ onOpenComingSoon }: HeaderProps) {
+export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -76,43 +80,65 @@ export function Header({ onOpenComingSoon }: HeaderProps) {
           >
             How it works
           </a>
-          <a
-            href="#departments"
-            className="whitespace-nowrap transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+          <NavLink
+            to="/departments"
+            className={({ isActive }) =>
+              cn(
+                "whitespace-nowrap transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm",
+                isActive && "text-[var(--accent)]",
+              )
+            }
           >
             Departments
-          </a>
-          <a
-            href="#about"
-            className="whitespace-nowrap transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+          </NavLink>
+          <NavLink
+            to="/about"
+            className={({ isActive }) =>
+              cn(
+                "whitespace-nowrap transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm",
+                isActive && "text-[var(--accent)]",
+              )
+            }
           >
             About
-          </a>
+          </NavLink>
+          {user && (
+            <NavLink
+              to="/dashboard"
+              className={({ isActive }) =>
+                cn(
+                  "whitespace-nowrap transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm",
+                  isActive && "text-[var(--accent)]",
+                )
+              }
+            >
+              Dashboard
+            </NavLink>
+          )}
         </nav>
 
         <div className="flex items-center gap-2.5 lg:gap-3 shrink-0">
           <ThemeToggleButton2 className="size-9 p-1.5 shrink-0" />
 
-          <button
-            type="button"
-            onClick={() =>
-              onOpenComingSoon({
-                actionLabel: "Sign in",
-                targetPath: "/sign-in",
-              })
-            }
-            className="hidden md:inline-flex min-h-[40px] items-center whitespace-nowrap px-3 text-sm font-medium text-[var(--text)] transition-colors hover:text-[var(--accent)] cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-          >
-            Sign in
-          </button>
+          {user ? (
+            <Link
+              to="/dashboard"
+              className="hidden md:inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{user.user_code}</span>
+            </Link>
+          ) : (
+            <Link
+              to="/sign-in"
+              className="hidden md:inline-flex min-h-[40px] items-center whitespace-nowrap px-3 text-sm font-medium text-[var(--text)] transition-colors hover:text-[var(--accent)] rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            >
+              Sign in
+            </Link>
+          )}
 
           <PrimaryButton
-            onClick={() =>
-              onOpenComingSoon({
-                actionLabel: "File a complaint",
-                targetPath: "/file",
-              })
-            }
+            onClick={() => navigate("/file")}
             className="hidden sm:inline-flex px-4 lg:px-5 py-2 min-h-[40px] text-sm"
           >
             File a complaint
@@ -148,42 +174,51 @@ export function Header({ onOpenComingSoon }: HeaderProps) {
             >
               How it works
             </a>
-            <a
-              href="#departments"
+            <NavLink
+              to="/departments"
               onClick={() => setMenuOpen(false)}
-              className="py-1.5 text-[var(--text)]"
+              className={({ isActive }) =>
+                cn("py-1.5", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
+              }
             >
               Departments
-            </a>
-            <a
-              href="#about"
+            </NavLink>
+            <NavLink
+              to="/about"
               onClick={() => setMenuOpen(false)}
-              className="py-1.5 text-[var(--text)]"
+              className={({ isActive }) =>
+                cn("py-1.5", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
+              }
             >
               About
-            </a>
+            </NavLink>
+            {user && (
+              <NavLink
+                to="/dashboard"
+                onClick={() => setMenuOpen(false)}
+                className={({ isActive }) =>
+                  cn("py-1.5", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
+                }
+              >
+                Dashboard ({user.user_code})
+              </NavLink>
+            )}
             <div className="mt-2 flex flex-col gap-2.5 border-t border-[var(--rule)] pt-4">
               <button
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
-                  onOpenComingSoon({
-                    actionLabel: "Sign in",
-                    targetPath: "/sign-in",
-                  });
+                  navigate(user ? "/dashboard" : "/sign-in");
                 }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[var(--rule-strong)] text-sm font-medium text-[var(--text)]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[var(--rule-strong)] text-sm font-medium text-[var(--text)] cursor-pointer"
               >
-                Sign in
+                {user ? `Dashboard (${user.user_code})` : "Sign in"}
               </button>
               <PrimaryButton
                 fullWidth
                 onClick={() => {
                   setMenuOpen(false);
-                  onOpenComingSoon({
-                    actionLabel: "File a complaint",
-                    targetPath: "/file",
-                  });
+                  navigate("/file");
                 }}
               >
                 File a complaint

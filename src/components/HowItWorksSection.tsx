@@ -51,7 +51,7 @@ export function HowItWorksSection() {
                 Write.
               </h3>
               <p className="mt-3 text-base md:text-lg text-[var(--muted)] max-w-[34ch]">
-                Plain English. No forms to decode.
+                Describe a central-government service issue in everyday language.
               </p>
 
               <div className="mt-6 border border-[var(--rule-strong)] bg-[var(--surface)] p-5 sm:p-6">
@@ -66,7 +66,7 @@ export function HowItWorksSection() {
                   readOnly
                   rows={3}
                   aria-label="Example plain English complaint draft"
-                  value="Streetlight outside the Ward 7 health centre has been out for 10 days."
+                  value="My crop insurance claim has been pending for 45 days after crop damage in Nashik district."
                   className="mt-3 w-full resize-none border-0 border-t border-[var(--rule)] bg-transparent pt-3 font-display text-lg leading-[1.45] text-[var(--text)] focus:outline-none"
                 />
               </div>
@@ -86,7 +86,7 @@ export function HowItWorksSection() {
                 Analyse.
               </h3>
               <p className="mt-3 text-base md:text-lg text-[var(--muted)] max-w-[36ch]">
-                The system reads for the problem, the place and the delay.
+                NLP identifies the issue, place, dates and named organizations.
               </p>
 
               <div className="mt-6 border border-[var(--rule-strong)] bg-[var(--surface)] p-5 sm:p-6 space-y-4">
@@ -95,31 +95,34 @@ export function HowItWorksSection() {
                 </p>
                 <p className="font-display text-lg sm:text-xl leading-[1.65] text-[var(--text)]">
                   <span className="border-b-2 border-[var(--accent)] pb-0.5">
-                    Streetlight &hellip; has been out
+                    Crop insurance claim &hellip; pending
                   </span>{" "}
                   outside the{" "}
                   <span className="border-b-2 border-[var(--text)] pb-0.5">
-                    Ward 7 health centre
+                    Nashik district
                   </span>{" "}
                   <span className="border-b-2 border-[var(--muted)] pb-0.5">
-                    for 10 days
+                    for 45 days
                   </span>
                   .
                 </p>
                 <div className="flex flex-wrap gap-3 pt-2 border-t border-[var(--rule)] text-xs text-[var(--muted)]">
                   <span>
                     <strong className="font-medium text-[var(--accent)]">Problem:</strong>{" "}
-                    Streetlight outage
+                    Crop insurance claim
                   </span>
                   <span>
                     <strong className="font-medium text-[var(--text)]">Place:</strong>{" "}
-                    Ward 7 health centre
+                    Nashik district
                   </span>
                   <span>
                     <strong className="font-medium text-[var(--text)]">Delay:</strong>{" "}
-                    10 days
+                    45 days
                   </span>
                 </div>
+                <p className="border-t border-[var(--rule)] pt-3 text-xs leading-relaxed text-[var(--muted)]">
+                  Text features combine word patterns with POS and named-entity signals.
+                </p>
               </div>
             </div>
           </article>
@@ -137,7 +140,7 @@ export function HowItWorksSection() {
                 Know.
               </h3>
               <p className="mt-3 text-base md:text-lg text-[var(--muted)] max-w-[34ch]">
-                You see where it belongs and what to expect.
+                The planned pipeline uses three classifiers for the route, urgency and resolution band; policy text adds context.
               </p>
 
               <div className="mt-6 border border-[var(--rule-strong)] bg-[var(--surface)] p-5 sm:p-6">
@@ -147,7 +150,7 @@ export function HowItWorksSection() {
                       Department
                     </dt>
                     <dd className="font-display text-base sm:text-lg text-[var(--accent)] text-right">
-                      Municipal Corporation
+                      Ministry of Agriculture and Farmers Welfare
                     </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-4 py-2.5">
@@ -163,7 +166,7 @@ export function HowItWorksSection() {
                       Expected time
                     </dt>
                     <dd className="font-medium text-[var(--text)] text-right">
-                      5 to 14 days
+                      15 to 30 days
                     </dd>
                   </div>
                 </dl>

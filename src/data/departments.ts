@@ -4,245 +4,106 @@ export interface Department {
   description: string;
 }
 
-export const DEPARTMENTS: Department[] = [
-  {
-    id: 1,
-    name: "Public Works Department",
-    description:
-      "Public buildings, government quarters, bridges, and civic maintenance.",
-  },
-  {
-    id: 2,
-    name: "Municipal Corporation",
-    description:
-      "Ward sanitation, garbage collection, streetlights, property tax, and local permits.",
-  },
-  {
-    id: 3,
-    name: "Water Supply & Sanitation",
-    description:
-      "Drinking water pipelines, irregular supply, contamination, and sewage drainage.",
-  },
-  {
-    id: 4,
-    name: "Electricity / Power Distribution",
-    description:
-      "Power outages, fallen overhead wires, transformer faults, and meter billing.",
-  },
-  {
-    id: 5,
-    name: "Roads & Highways",
-    description:
-      "Potholes, damaged carriageways, highway signage, and incomplete road repairs.",
-  },
-  {
-    id: 6,
-    name: "Housing & Urban Development",
-    description:
-      "Public housing allotments, urban zoning violations, and layout approvals.",
-  },
-  {
-    id: 7,
-    name: "Police / Law & Order",
-    description:
-      "FIR registration, neighbourhood safety, traffic enforcement, and public disturbances.",
-  },
-  {
-    id: 8,
-    name: "Judiciary / Legal Aid",
-    description:
-      "Free legal representation, court case records, and Lok Adalat referrals.",
-  },
-  {
-    id: 9,
-    name: "Fire & Emergency Services",
-    description:
-      "Fire hazard inspections, blocked emergency access, and rescue response.",
-  },
-  {
-    id: 10,
-    name: "Disaster Management",
-    description:
-      "Flood relief, storm damage assessments, and emergency shelter support.",
-  },
-  {
-    id: 11,
-    name: "Health & Family Welfare",
-    description:
-      "Public hospitals, medicine shortages, vaccination drives, and sanitation hazards.",
-  },
-  {
-    id: 12,
-    name: "Education / Schools",
-    description:
-      "School facilities, teacher attendance, admissions, and midday meal delivery.",
-  },
-  {
-    id: 13,
-    name: "Higher Education / Universities",
-    description:
-      "Degree certificates, scholarship disbursals, exam delays, and college affiliation.",
-  },
-  {
-    id: 14,
-    name: "Women & Child Development",
-    description:
-      "Anganwadi nutrition centres, maternal care, and women's helpline referrals.",
-  },
-  {
-    id: 15,
-    name: "Income Tax / Revenue",
-    description:
-      "Tax refund delays, PAN corrections, TDS mismatches, and assessment notices.",
-  },
-  {
-    id: 16,
-    name: "Consumer Affairs",
-    description:
-      "Defective goods, overcharging, misleading billing, and consumer forum claims.",
-  },
-  {
-    id: 17,
-    name: "Banking & Financial Services",
-    description:
-      "Failed transfers, frozen accounts, unauthorised charges, and loan disputes.",
-  },
-  {
-    id: 18,
-    name: "Insurance",
-    description:
-      "Delayed claim settlements, policy lapses, and medical reimbursement refusals.",
-  },
-  {
-    id: 19,
-    name: "Transport / RTO",
-    description:
-      "Driving licences, vehicle registration transfers, permits, and public bus routes.",
-  },
-  {
-    id: 20,
-    name: "Railways",
-    description:
-      "Ticket refunds, station cleanliness, coach safety, and freight delays.",
-  },
-  {
-    id: 21,
-    name: "Postal Services",
-    description:
-      "Lost Speed Post parcels, money order delays, and post office savings accounts.",
-  },
-  {
-    id: 22,
-    name: "Telecom / TRAI",
-    description:
-      "Network blackouts, unwanted spam calls, port requests, and broadband billing.",
-  },
-  {
-    id: 23,
-    name: "Labour & Employment",
-    description:
-      "Unpaid wages, workplace safety violations, and statutory contract disputes.",
-  },
-  {
-    id: 24,
-    name: "Social Justice & Empowerment",
-    description:
-      "Disability certificates, welfare stipends, and community protection schemes.",
-  },
-  {
-    id: 25,
-    name: "Tribal Affairs",
-    description:
-      "Forest rights claims, hostel grants, and scheduled area development works.",
-  },
-  {
-    id: 26,
-    name: "Minority Affairs",
-    description:
-      "Minority education scholarships, community centres, and heritage maintenance.",
-  },
-  {
-    id: 27,
-    name: "Pension & Provident Fund",
-    description:
-      "EPF withdrawals, stalled monthly pensions, and passbook transfer errors.",
-  },
-  {
-    id: 28,
-    name: "Agriculture & Farmers Welfare",
-    description:
-      "Crop insurance payouts, seed subsidies, mandi pricing, and canal irrigation.",
-  },
-  {
-    id: 29,
-    name: "Environment & Forest",
-    description:
-      "Illegal tree felling, industrial smoke, lake dumping, and noise violations.",
-  },
-  {
-    id: 30,
-    name: "Food & Public Distribution",
-    description:
-      "Ration card updates, fair-price shop shortages, and food safety inspections.",
-  },
-  {
-    id: 31,
-    name: "RTI / Information",
-    description:
-      "Unanswered Right to Information requests and delayed first-appeal hearings.",
-  },
-  {
-    id: 32,
-    name: "Election Commission",
-    description:
-      "Voter roll corrections, polling booth changes, and EPIC card delivery.",
-  },
-  {
-    id: 33,
-    name: "Passport & Immigration",
-    description:
-      "Police verification bottlenecks, renewal appointments, and travel clearances.",
-  },
-  {
-    id: 34,
-    name: "Aadhaar / UIDAI",
-    description:
-      "Biometric update failures, address mismatches, and enrolment centre issues.",
-  },
-  {
-    id: 35,
-    name: "Defence",
-    description:
-      "Cantonment civic amenities, ex-servicemen welfare, and defence pension desks.",
-  },
-  {
-    id: 36,
-    name: "Science & Technology",
-    description:
-      "Research grant disbursals, public laboratory access, and testing standards.",
-  },
-  {
-    id: 37,
-    name: "Culture & Tourism",
-    description:
-      "Protected monument upkeep, museum access, and regional heritage grants.",
-  },
-  {
-    id: 38,
-    name: "Sports",
-    description:
-      "Public stadium upkeep, athlete stipends, and district coaching facilities.",
-  },
-  {
-    id: 39,
-    name: "Skill Development",
-    description:
-      "Vocational training centres, trade certificates, and apprenticeship stipends.",
-  },
-  {
-    id: 40,
-    name: "Petroleum & Natural Gas",
-    description:
-      "LPG cylinder delivery delays, pipeline gas leaks, and fuel quality checks.",
-  },
-];
+const DEPARTMENT_NAMES = [
+  "Ministry of Agriculture and Farmers Welfare",
+  "Ministry of AYUSH",
+  "Ministry of Chemicals and Fertilizers",
+  "Ministry of Civil Aviation",
+  "Ministry of Coal",
+  "Ministry of Commerce and Industry",
+  "Ministry of Communications",
+  "Ministry of Consumer Affairs, Food and Public Distribution",
+  "Ministry of Cooperation",
+  "Ministry of Culture",
+  "Ministry of Defence",
+  "Ministry of Development of North Eastern Region",
+  "Ministry of Earth Sciences",
+  "Ministry of Education",
+  "Ministry of Electronics and Information Technology",
+  "Ministry of Environment, Forest and Climate Change",
+  "Ministry of External Affairs",
+  "Ministry of Finance",
+  "Ministry of Fisheries, Animal Husbandry and Dairying",
+  "Ministry of Food Processing Industries",
+  "Ministry of Health and Family Welfare",
+  "Ministry of Heavy Industries",
+  "Ministry of Home Affairs",
+  "Ministry of Housing and Urban Affairs",
+  "Ministry of Information and Broadcasting",
+  "Ministry of Jal Shakti",
+  "Ministry of Labour and Employment",
+  "Ministry of Law and Justice",
+  "Ministry of Micro, Small and Medium Enterprises",
+  "Ministry of Mines",
+  "Ministry of New and Renewable Energy",
+  "Ministry of Panchayati Raj",
+  "Ministry of Parliamentary Affairs",
+  "Ministry of Petroleum and Natural Gas",
+  "Ministry of Ports, Shipping and Waterways",
+  "Ministry of Power",
+  "Ministry of Railways",
+  "Ministry of Road Transport and Highways",
+  "Ministry of Rural Development",
+  "Ministry of Science and Technology",
+  "Ministry of Skill Development and Entrepreneurship",
+  "Ministry of Social Justice and Empowerment",
+  "Ministry of Statistics and Programme Implementation",
+  "Ministry of Steel",
+  "Ministry of Textiles",
+  "Ministry of Tourism",
+  "Ministry of Tribal Affairs",
+  "Ministry of Women and Child Development",
+  "Ministry of Youth Affairs and Sports",
+  "Ministry of Personnel, Public Grievances and Pensions",
+  "Ministry of Minority Affairs",
+  "Ministry of Ports and Waterways",
+  "Ministry of Shipping",
+  "Ministry of Ayurveda (under AYUSH)",
+  "Department of Atomic Energy",
+  "Department of Space",
+  "Department of Personnel and Training",
+  "Department of Pension and Pensioners Welfare",
+  "Department of Administrative Reforms and Public Grievances",
+  "Department of Official Language",
+  "Cabinet Secretariat",
+  "President's Secretariat",
+  "Prime Minister's Office",
+  "Department of Agriculture, Cooperation and Farmers Welfare",
+  "Department of Agricultural Research and Education",
+  "Department of Animal Husbandry and Dairying",
+  "Department of Fisheries",
+  "Department of Pharmaceuticals",
+  "Department of Chemicals and Petrochemicals",
+  "Department of Fertilizers",
+  "Department of Posts",
+  "Department of Telecommunications",
+  "Department of Food and Public Distribution",
+  "Department of Consumer Affairs",
+  "Department of Higher Education",
+  "Department of School Education and Literacy",
+  "Department of Health and Family Welfare",
+  "Department of Financial Services",
+  "Department of Economic Affairs",
+  "Department of Expenditure",
+  "Department of Revenue",
+  "Department of Investment and Public Asset Management",
+  "Department of Border Management",
+  "Department of Internal Security",
+  "Department of States",
+  "Department of Land Resources",
+  "Department of Rural Development",
+  "Department of Drinking Water and Sanitation",
+  "Department of Water Resources, River Development and Ganga Rejuvenation",
+  "Department of Legal Affairs",
+  "Department of Justice",
+  "NITI Aayog",
+  "National Security Council Secretariat",
+] as const;
+
+export const DEPARTMENTS: Department[] = DEPARTMENT_NAMES.map((name, index) => ({
+  id: index + 1,
+  name,
+  description: `Central grievances concerning ${name.replace(/^(Ministry|Department) of /, "")} or the programmes it oversees.`,
+}));
+
+export const DEPARTMENT_COUNT = DEPARTMENTS.length;

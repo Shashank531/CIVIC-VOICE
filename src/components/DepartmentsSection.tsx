@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowUpRight, Pause, Play } from "lucide-react";
-import { DEPARTMENTS, type Department } from "@/data/departments";
+import {
+  DEPARTMENTS,
+  DEPARTMENT_COUNT,
+  type Department,
+} from "@/data/departments";
 import type { ComingSoonPayload } from "@/components/ComingSoonModal";
 import { gsap, scrollVelocityStore } from "@/lib/scrollSetup";
 import { usePrefersReducedMotion } from "@/hooks/useMediaPreferences";
@@ -11,13 +16,15 @@ interface DepartmentsSectionProps {
   onTryDepartment?: (dept: Department) => void;
 }
 
-const ROW_ONE = DEPARTMENTS.slice(0, 20);
-const ROW_TWO = DEPARTMENTS.slice(20, 40);
+const ROW_SPLIT = Math.ceil(DEPARTMENTS.length / 2);
+const ROW_ONE = DEPARTMENTS.slice(0, ROW_SPLIT);
+const ROW_TWO = DEPARTMENTS.slice(ROW_SPLIT);
 
 export function DepartmentsSection({
-  onOpenComingSoon,
+  onOpenComingSoon: _onOpenComingSoon,
   onTryDepartment,
 }: DepartmentsSectionProps) {
+  const navigate = useNavigate();
   const [activeDept, setActiveDept] = useState<Department>(DEPARTMENTS[2]);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [pausedRow, setPausedRow] = useState<number | null>(null);
@@ -169,13 +176,19 @@ export function DepartmentsSection({
       className="section-spacer relative z-10 min-h-[75vh] md:min-h-[85vh] flex flex-col justify-center overflow-x-clip"
     >
       <div className="civic-container mb-8 md:mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--rule)] pb-5">
-        <h2
-          id="departments-heading"
-          className="font-display text-2xl sm:text-3xl tracking-[-0.02em] text-[var(--text)]"
-          style={{ fontVariationSettings: '"opsz" 72, "wght" 450' }}
-        >
-          40 departments
-        </h2>
+        <div>
+          <h2
+            id="departments-heading"
+            className="font-display text-2xl sm:text-3xl tracking-[-0.02em] text-[var(--text)]"
+            style={{ fontVariationSettings: '"opsz" 72, "wght" 450' }}
+          >
+            {DEPARTMENT_COUNT} central routes
+          </h2>
+          <p className="mt-1.5 max-w-[58ch] text-xs sm:text-sm text-[var(--muted)]">
+            Ministries, departments and offices in the project reference list.
+            State and Union Territory services are not included.
+          </p>
+        </div>
 
         <div className="flex items-center gap-4">
           {!reducedMotion && (
@@ -201,15 +214,10 @@ export function DepartmentsSection({
 
           <button
             type="button"
-            onClick={() =>
-              onOpenComingSoon({
-                actionLabel: "See all 40 departments",
-                targetPath: "/departments",
-              })
-            }
+            onClick={() => navigate("/departments")}
             className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
           >
-            <span>See all 40</span>
+            <span>See all {DEPARTMENT_COUNT}</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>

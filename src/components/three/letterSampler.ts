@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { sampleDomePoints } from "./domeGeometry";
+import { DEPARTMENT_COUNT } from "@/data/departments";
 
 export interface ParticleStoryBuffers {
   count: number;
@@ -25,7 +26,7 @@ const SHEET_H = 4.24;
  * 1) Points sampled directly from rendered letter glyphs on the complaint sheet
  * 2) Lifted word separation (0.2 - 1.2 units forward)
  * 3) Three semantic clusters (Place, Time, Problem)
- * 4) Curved routing streams into Marker 3 on a tilted radius-4 ring of 40 markers
+ * 4) Curved routing streams into the first marker on a 93-route ring
  * 5) Rising into the Civic Voice dome sampled from geometry
  */
 export function buildParticleStoryBuffers(
@@ -70,12 +71,12 @@ export function buildParticleStoryBuffers(
     return (seed - 1) / 2147483646;
   };
 
-  // Build tilted ring of 40 department markers (radius 4)
+  // Build the central-route ring (radius 4)
   const ringMarkers: THREE.Vector3[] = [];
   const ringRadius = 4.0;
   const tiltMatrix = new THREE.Matrix4().makeRotationX(-0.36);
-  for (let m = 0; m < 40; m++) {
-    const angle = (m / 40) * Math.PI * 2 - Math.PI / 2;
+  for (let m = 0; m < DEPARTMENT_COUNT; m++) {
+    const angle = (m / DEPARTMENT_COUNT) * Math.PI * 2 - Math.PI / 2;
     const vec = new THREE.Vector3(
       Math.cos(angle) * ringRadius,
       0.15,
@@ -84,7 +85,7 @@ export function buildParticleStoryBuffers(
     ringMarkers.push(vec);
   }
 
-  const targetMarkerIndex = 2; // Department #3: Water Supply & Sanitation
+  const targetMarkerIndex = 0; // Department #1: Agriculture and Farmers Welfare
   const targetMarker = ringMarkers[targetMarkerIndex];
 
   const dome = sampleDomePoints(count);
