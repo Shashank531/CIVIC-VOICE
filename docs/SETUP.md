@@ -66,3 +66,38 @@ Because the `97`-class Random Forest + SpaCy + NLTK runtime footprint (~`462 MB`
   cloudflared tunnel --protocol http2 --url http://127.0.0.1:8000
   ```
   Copy the generated `https://*.trycloudflare.com` URL into Vercel `VITE_API_URL` and redeploy.
+
+---
+
+## 7. Re-Running After Local Shutdown or PC Restart
+
+Whenever you close your terminals or reboot your PC, follow these steps inside the project root (`cd "C:\MBA TECH MATERIALS\TRI SEM - 8 (3)\TRI-SEM-8-CAPSTONE ( FE + NLP )\Civic Voice Template Web - anti -2"`):
+
+### Option A — Local Testing Only (`http://localhost:5173`)
+1. **Terminal 1 (Backend on port `8000`):**
+   ```powershell
+   $env:PYTHONIOENCODING = "utf-8"
+   python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+   ```
+2. **Terminal 2 (Frontend on port `5173`):**
+   ```powershell
+   npm run dev
+   ```
+3. Open `http://localhost:5173` (SQLite `data/civic_voice.db` and CSV files auto-sync automatically).
+
+### Option B — Live Website (`https://civic-voice-eta.vercel.app`)
+1. **Terminal 1 (Backend on port `8000`):**
+   ```powershell
+   $env:PYTHONIOENCODING = "utf-8"
+   python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+   ```
+   Wait until you see: `Uvicorn running on http://127.0.0.1:8000`.
+2. **Terminal 2 (Cloudflare Quick Tunnel):**
+   ```powershell
+   cloudflared tunnel --protocol http2 --url http://127.0.0.1:8000
+   ```
+   *(If `cloudflared` is not on PATH yet, run `"C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --protocol http2 --url http://127.0.0.1:8000`.)*
+3. Copy the new `https://<random-words>.trycloudflare.com` URL printed in Terminal 2.
+4. Go to **Vercel → `civic-voice` → Settings → Environment Variables → `VITE_API_URL` → Edit** → paste the new `https://...trycloudflare.com` URL → **Save**.
+5. Go to **Deployments** → open the latest **`main`** deployment (`...`) → **Redeploy** (~25 seconds).
+6. **Keep both Terminal 1 and Terminal 2 open** during your demo. *(If your browser shows backend unreachable behind ISP DNS, enable **Chrome Settings → Privacy and security → Security → Use secure DNS → Cloudflare (1.1.1.1)**.)*
