@@ -1,0 +1,17 @@
+api/
+models/
+nlp/
+features/
+data/
+tests/
+notebooks/
+docs/
+screenshots/
+scratch/
+Dockerfile
+.dockerignore
+requirements.txt
+*.py
+*.pkl
+*.csv
+*.db
