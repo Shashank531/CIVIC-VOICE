@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 dist
 .DS_Store
 *.log
@@ -9,5 +9,4 @@ venv/
 __pycache__/
 *.pyc
 .env
-requirements_check.txt
 data/cpgrams_raw.csv

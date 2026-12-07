@@ -28,7 +28,7 @@ import { PrimaryButton } from "@/components/PrimaryButton";
 import { ThemeToggleButton2 } from "@/components/skiper/skiper4";
 import { useAuth } from "@/context/AuthContext";
 import {
-  BASE_URL,
+  API_BASE_URL,
   deleteComplaint,
   getUserComplaints,
   type SavedComplaint,
@@ -357,7 +357,7 @@ export default function DashboardPage() {
               </button>
 
               <a
-                href={`${BASE_URL}/export/complaints.csv?user_code=${encodeURIComponent(user.user_code)}`}
+                href={`${API_BASE_URL}/export/complaints.csv?user_code=${encodeURIComponent(user.user_code)}`}
                 download={`complaints_${user.user_code}.csv`}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--bg)] px-3.5 py-2 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
               >

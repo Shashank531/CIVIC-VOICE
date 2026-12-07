@@ -1,6 +1,4 @@
-export const BASE_URL =
-  import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
-export const API_BASE_URL = BASE_URL;
+export const API_BASE_URL = "http://localhost:8000";
 
 export interface ExtractedEntities {
   location: string | null;
@@ -97,7 +95,7 @@ export async function analyzeComplaint(
   complaintText: string,
   userCode: string,
 ): Promise<AnalyzeResponse> {
-  const response = await fetch(`${BASE_URL}/analyze`, {
+  const response = await fetch(`${API_BASE_URL}/analyze`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -117,7 +115,7 @@ export async function createCitizenCode(
   name: string,
   city = "",
 ): Promise<AuthResponse> {
-  const response = await fetch(`${BASE_URL}/auth/login`, {
+  const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ mode: "new", name, city }),
@@ -133,7 +131,7 @@ export async function createCitizenCode(
 export async function loginWithCitizenCode(
   userCode: string,
 ): Promise<AuthResponse> {
-  const response = await fetch(`${BASE_URL}/auth/login`, {
+  const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ mode: "code", user_code: userCode }),
@@ -150,7 +148,7 @@ export async function fetchCitizenProfile(
   userCode: string,
 ): Promise<CitizenUser> {
   const response = await fetch(
-    `${BASE_URL}/auth/me/${encodeURIComponent(userCode)}`,
+    `${API_BASE_URL}/auth/me/${encodeURIComponent(userCode)}`,
   );
   if (!response.ok) {
     throw new Error(
@@ -165,7 +163,7 @@ export async function getUserComplaints(
   userCode: string,
 ): Promise<UserComplaintsResponse> {
   const response = await fetch(
-    `${BASE_URL}/complaints/user/${encodeURIComponent(userCode)}`,
+    `${API_BASE_URL}/complaints/user/${encodeURIComponent(userCode)}`,
   );
   if (!response.ok) {
     throw new Error(
@@ -180,7 +178,7 @@ export async function getComplaintByRef(
   userCode: string,
 ): Promise<SavedComplaint> {
   const response = await fetch(
-    `${BASE_URL}/complaints/detail/${encodeURIComponent(complaintRef)}?user_code=${encodeURIComponent(userCode)}`,
+    `${API_BASE_URL}/complaints/detail/${encodeURIComponent(complaintRef)}?user_code=${encodeURIComponent(userCode)}`,
   );
   if (!response.ok) {
     throw new Error(
@@ -196,7 +194,7 @@ export async function updateCitizenProfile(
   city = "",
 ): Promise<CitizenUser> {
   const response = await fetch(
-    `${BASE_URL}/auth/profile/${encodeURIComponent(userCode)}`,
+    `${API_BASE_URL}/auth/profile/${encodeURIComponent(userCode)}`,
     {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -223,7 +221,7 @@ export async function submitComplaintFeedback(
   },
 ): Promise<ComplaintFeedback> {
   const response = await fetch(
-    `${BASE_URL}/complaints/${encodeURIComponent(complaintRef)}/feedback`,
+    `${API_BASE_URL}/complaints/${encodeURIComponent(complaintRef)}/feedback`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -244,7 +242,7 @@ export async function deleteComplaint(
   userCode: string,
 ): Promise<void> {
   const response = await fetch(
-    `${BASE_URL}/complaints/${encodeURIComponent(complaintRef)}?user_code=${encodeURIComponent(userCode)}`,
+    `${API_BASE_URL}/complaints/${encodeURIComponent(complaintRef)}?user_code=${encodeURIComponent(userCode)}`,
     { method: "DELETE" },
   );
   if (!response.ok) {
@@ -266,13 +264,13 @@ export interface HealthResponse {
 }
 
 export async function checkBackendHealth(): Promise<HealthResponse> {
-  const response = await fetch(`${BASE_URL}/health`);
+  const response = await fetch(`${API_BASE_URL}/health`);
   if (!response.ok) throw new Error("Backend unavailable");
   return response.json();
 }
 
 export async function getDepartments(): Promise<string[]> {
-  const response = await fetch(`${BASE_URL}/departments`);
+  const response = await fetch(`${API_BASE_URL}/departments`);
   if (!response.ok) throw new Error("Failed to fetch departments");
   const data = await response.json();
   return data.departments;

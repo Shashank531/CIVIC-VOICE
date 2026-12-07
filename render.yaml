@@ -1,13 +1,11 @@
 services:
   - type: web
-    name: civic-complaint-api
-    env: python
-    buildCommand: >
-      pip install -r requirements.txt &&
-      python -m nltk.downloader punkt punkt_tab stopwords
-      averaged_perceptron_tagger &&
-      python -m spacy download en_core_web_sm
-    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    name: civic-voice-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python -m spacy download en_core_web_sm
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-10000}
+    healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.0
+        value: 3.11.9
