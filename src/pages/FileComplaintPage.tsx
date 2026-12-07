@@ -313,7 +313,7 @@ export default function FileComplaintPage() {
                 </span>
               ) : healthError ? (
                 <span className="text-[var(--accent)] font-medium">
-                  Backend server offline on port 8000 — start uvicorn api.main:app
+                  Backend server offline or waking up — verify ML API connection
                 </span>
               ) : (
                 <span className="text-[var(--muted)]">

@@ -1,0 +1,16 @@
+.git
+node_modules
+dist
+screenshots
+scratch
+notebooks
+docs
+tests
+src
+public
+venv
+__pycache__
+*.pyc
+*.log
+.env
+data/cpgrams_raw.csv

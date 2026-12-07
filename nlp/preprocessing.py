@@ -6,12 +6,22 @@ from nltk.corpus import stopwords
 from nltk.stem import PorterStemmer
 from nltk import ngrams as nltk_ngrams
 
-# Download required NLTK data
-nltk.download('punkt', quiet=True)
-nltk.download('stopwords', quiet=True)
-nltk.download('wordnet', quiet=True)
-nltk.download('averaged_perceptron_tagger', quiet=True)
-nltk.download('punkt_tab', quiet=True)
+# Ensure required NLTK data is available without unnecessary network calls
+for _nltk_res_candidates, _nltk_pkg in (
+    (('tokenizers/punkt',), 'punkt'),
+    (('corpora/stopwords',), 'stopwords'),
+    (('corpora/wordnet', 'corpora/wordnet.zip'), 'wordnet'),
+    (('taggers/averaged_perceptron_tagger', 'taggers/averaged_perceptron_tagger_eng'), 'averaged_perceptron_tagger'),
+    (('tokenizers/punkt_tab',), 'punkt_tab'),
+):
+    for _cand in _nltk_res_candidates:
+        try:
+            nltk.data.find(_cand)
+            break
+        except LookupError:
+            continue
+    else:
+        nltk.download(_nltk_pkg, quiet=True)
 
 # Initialize stemmer
 stemmer = PorterStemmer()
