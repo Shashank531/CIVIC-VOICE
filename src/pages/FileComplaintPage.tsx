@@ -31,33 +31,6 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const QUICK_EXAMPLES = [
-  {
-    label: "EPFO / PF Pending",
-    text: "My PF withdrawal Form 19 has been pending since 3 months in Pune, Maharashtra. EPFO is not responding to my online grievance.",
-  },
-  {
-    label: "Power Safety Hazard",
-    text: "Loose high-voltage electricity wire hanging dangerously on main road in Lucknow for 10 days. Immediate safety risk.",
-  },
-  {
-    label: "Hinglish Water Supply",
-    text: "Yahan Patna mein water pipeline 2 weeks se broken hai aur drinking water supply band hai. Kripya jaldi repair karein.",
-  },
-  {
-    label: "Railways Refund",
-    text: "Train ticket refund not processed after cancellation on IRCTC for 45 days. No update from railway booking office.",
-  },
-  {
-    label: "Passport Delay",
-    text: "Passport application police verification has been pending for weeks in Bengaluru with no response from passport seva kendra.",
-  },
-  {
-    label: "Income Tax Refund",
-    text: "Income tax refund for assessment year 2025-26 has not been credited to my bank account despite processing 45 days ago.",
-  },
-];
-
 interface FileLocationState {
   prefill?: string;
 }
@@ -399,32 +372,6 @@ export default function FileComplaintPage() {
                 placeholder="e.g., Pune, Maharashtra or Lucknow, Uttar Pradesh"
                 className="w-full sm:max-w-md rounded-lg border border-[var(--rule-strong)] bg-[var(--bg)] px-4 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:outline-none"
               />
-            </div>
-
-            <div className="space-y-2.5">
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
-                Quick Test Complaints (English &amp; Hinglish)
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {QUICK_EXAMPLES.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => {
-                      setComplaintText(item.text);
-                      setError(null);
-                    }}
-                    className={cn(
-                      "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                      complaintText.trim() === item.text
-                        ? "border-[var(--accent)] bg-[var(--tint)] text-[var(--accent)]"
-                        : "border-[var(--rule-strong)] bg-[var(--bg)] text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]",
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {error && (
