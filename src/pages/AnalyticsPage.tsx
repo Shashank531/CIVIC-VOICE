@@ -133,7 +133,7 @@ function InteractiveDonutChart({
             </div>
           </div>
 
-          <ul className="w-full space-y-2 text-xs">
+          <ul className="w-full min-w-0 flex-1 space-y-2 text-xs">
             {slices.map((slice, idx) => {
               const dotColor = isDark ? slice.colorDark : slice.colorLight;
               const isActive = activeIdx === idx;
