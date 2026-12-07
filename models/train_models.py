@@ -38,7 +38,7 @@ def _make_model(name: str):
     if name == "LogisticRegression":
         return LogisticRegression(max_iter=1000)
     if name == "RandomForestClassifier":
-        return RandomForestClassifier(n_estimators=100, random_state=42)
+        return RandomForestClassifier(n_estimators=40, random_state=42)
     if name == "SVC":
         return SVC(kernel="linear", probability=True, random_state=42)
     raise ValueError(f"Unknown model name: {name}")
@@ -162,7 +162,7 @@ def train_all():
             best_dept_name = algo_name
             best_dept_model = clf
 
-    joblib.dump(best_dept_model, models_dir / "department_classifier.pkl")
+    joblib.dump(best_dept_model, models_dir / "department_classifier.pkl", compress=3)
     print(f"Best department classifier saved: {best_dept_name} (Accuracy={best_dept_acc:.4f})")
 
     # =========================================================================
