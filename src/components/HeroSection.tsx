@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { BarChart3 } from "lucide-react";
 import { GitHubIcon } from "@/components/GitHubIcon";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import type { ComingSoonPayload } from "@/components/ComingSoonModal";
@@ -205,13 +206,21 @@ export function HeroSection({
                 resolution window, and a plain-language policy summary.
               </p>
 
-              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-3.5">
                 <PrimaryButton
                   onClick={() => navigate("/file")}
                   className="w-full sm:w-auto"
                 >
                   File a complaint
                 </PrimaryButton>
+
+                <Link
+                  to="/analytics"
+                  className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-5 py-2.5 text-[0.9375rem] font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+                >
+                  <BarChart3 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Benchmarks</span>
+                </Link>
 
                 <a
                   href="https://github.com/Shashank531/CIVIC-VOICE"

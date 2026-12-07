@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { BenchmarkEntry } from "@/data/analyticsData";
@@ -10,6 +10,7 @@ interface ModelBenchmarks3DProps {
   isDark: boolean;
   autoRotate: boolean;
   reducedMotion: boolean;
+  storyCaption?: string;
 }
 
 interface OrbitState {
@@ -18,6 +19,119 @@ interface OrbitState {
   dragging: boolean;
   lastX: number;
   lastY: number;
+  userInteracted: boolean;
+  elapsed: number;
+}
+
+function createTextTexture({
+  text,
+  bgColor,
+  borderColor,
+  textColor,
+  fontSize = 34,
+  paddingX = 24,
+  paddingY = 12,
+  bold = true,
+}: {
+  text: string;
+  bgColor: string;
+  borderColor: string;
+  textColor: string;
+  fontSize?: number;
+  paddingX?: number;
+  paddingY?: number;
+  bold?: boolean;
+}) {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    const fallback = new THREE.CanvasTexture(canvas);
+    return { texture: fallback, aspect: 2.5 };
+  }
+
+  const font = `${bold ? "600" : "500"} ${fontSize}px Inter, system-ui, -apple-system, sans-serif`;
+  ctx.font = font;
+  const metrics = ctx.measureText(text);
+  const width = Math.max(96, Math.ceil(metrics.width + paddingX * 2));
+  const height = Math.ceil(fontSize + paddingY * 2);
+
+  canvas.width = width;
+  canvas.height = height;
+
+  ctx.font = font;
+  const radius = Math.min(18, height / 2);
+
+  // Rounded pill background
+  ctx.fillStyle = bgColor;
+  ctx.beginPath();
+  ctx.roundRect(2, 2, width - 4, height - 4, radius);
+  ctx.fill();
+
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = textColor;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, width / 2, height / 2 + 1);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+
+  return { texture, aspect: width / height };
+}
+
+function SpriteBadge({
+  text,
+  position,
+  scaleHeight,
+  bgColor,
+  borderColor,
+  textColor,
+  fontSize = 34,
+  bold = true,
+}: {
+  text: string;
+  position: [number, number, number];
+  scaleHeight: number;
+  bgColor: string;
+  borderColor: string;
+  textColor: string;
+  fontSize?: number;
+  bold?: boolean;
+}) {
+  const { texture, aspect } = useMemo(
+    () =>
+      createTextTexture({
+        text,
+        bgColor,
+        borderColor,
+        textColor,
+        fontSize,
+        bold,
+      }),
+    [text, bgColor, borderColor, textColor, fontSize, bold],
+  );
+
+  useEffect(() => {
+    return () => {
+      texture.dispose();
+    };
+  }, [texture]);
+
+  return (
+    <sprite
+      position={position}
+      scale={[scaleHeight * aspect, scaleHeight, 1]}
+      renderOrder={2}
+    >
+      <spriteMaterial map={texture} transparent depthWrite={false} depthTest={false} />
+    </sprite>
+  );
 }
 
 function BarColumn({
@@ -44,22 +158,26 @@ function BarColumn({
   onSelect: (entry: BenchmarkEntry) => void;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
-  const spacing = total > 6 ? 1.15 : 1.45;
+  const spacing = total > 6 ? 1.45 : 1.65;
   const x = (index - (total - 1) / 2) * spacing;
-  const maxHeight = 3.6;
+  const maxHeight = 3.5;
   const targetHeight = Math.max(0.28, (entry.value / maxValue) * maxHeight);
+  const active = isSelected || isHovered;
 
   const color = useMemo(() => {
-    if (isSelected || isHovered || entry.accent) {
+    if (active) {
       return isDark ? "#ff4d5a" : "#c20114";
     }
-    return isDark ? "#c8ccd0" : "#1d241d";
-  }, [isSelected, isHovered, entry.accent, isDark]);
+    if (entry.accent) {
+      return isDark ? "#d93848" : "#9c1420";
+    }
+    return isDark ? "#b9c0c4" : "#1d241d";
+  }, [active, entry.accent, isDark]);
 
   useFrame((_, delta) => {
     if (!meshRef.current) return;
-    const targetScaleY = isSelected || isHovered ? 1.06 : 1;
-    const targetScaleXZ = isSelected || isHovered ? 1.12 : 1;
+    const targetScaleY = active ? 1.04 : 1;
+    const targetScaleXZ = active ? 1.12 : 1;
     if (reducedMotion) {
       meshRef.current.scale.set(targetScaleXZ, targetScaleY, targetScaleXZ);
       return;
@@ -82,13 +200,44 @@ function BarColumn({
     );
   });
 
+  const valueText = `${entry.value.toFixed(1)}%`;
+
   return (
     <group position={[x, 0, 0]}>
+      {/* Value pill directly above each column */}
+      <SpriteBadge
+        text={valueText}
+        position={[0, targetHeight + 0.44, 0]}
+        scaleHeight={0.34}
+        bgColor={
+          active
+            ? isDark
+              ? "#ff4d5a"
+              : "#c20114"
+            : isDark
+              ? "rgba(18, 25, 18, 0.94)"
+              : "rgba(255, 255, 255, 0.96)"
+        }
+        borderColor={
+          active
+            ? isDark
+              ? "#ff8089"
+              : "#8b000e"
+            : isDark
+              ? "rgba(236, 235, 243, 0.25)"
+              : "rgba(12, 18, 12, 0.22)"
+        }
+        textColor={
+          active ? "#ffffff" : isDark ? "#ecebf3" : "#0c120c"
+        }
+        fontSize={32}
+      />
+
       {/* Base marker pad */}
       <mesh position={[0, -0.02, 0]} receiveShadow>
-        <boxGeometry args={[0.78, 0.04, 0.78]} />
+        <boxGeometry args={[0.84, 0.04, 0.84]} />
         <meshStandardMaterial
-          color={isDark ? "#232a23" : "#d8d6df"}
+          color={isDark ? "#232b23" : "#d8d6df"}
           roughness={0.8}
         />
       </mesh>
@@ -114,13 +263,90 @@ function BarColumn({
           onSelect(entry);
         }}
       >
-        <boxGeometry args={[0.64, targetHeight, 0.64]} />
+        <boxGeometry args={[0.68, targetHeight, 0.68]} />
         <meshStandardMaterial
           color={color}
-          roughness={isSelected || isHovered ? 0.25 : 0.45}
-          metalness={isSelected || isHovered ? 0.18 : 0.08}
+          emissive={active ? (isDark ? "#6b0a14" : "#3b040a") : "#000000"}
+          emissiveIntensity={active ? 0.35 : 0}
+          roughness={active ? 0.24 : 0.44}
+          metalness={active ? 0.16 : 0.08}
         />
       </mesh>
+
+      {/* Clear short-label badge in front of every column */}
+      <SpriteBadge
+        text={entry.shortLabel}
+        position={[0, 0.14, 1.75]}
+        scaleHeight={0.32}
+        bgColor={
+          active
+            ? isDark
+              ? "rgba(255, 77, 90, 0.26)"
+              : "rgba(194, 1, 20, 0.14)"
+            : isDark
+              ? "rgba(18, 25, 18, 0.94)"
+              : "rgba(255, 255, 255, 0.96)"
+        }
+        borderColor={
+          active
+            ? isDark
+              ? "#ff4d5a"
+              : "#c20114"
+            : isDark
+              ? "rgba(236, 235, 243, 0.22)"
+              : "rgba(12, 18, 12, 0.2)"
+        }
+        textColor={
+          active
+            ? isDark
+              ? "#ff8089"
+              : "#c20114"
+            : isDark
+              ? "#e4e7ea"
+              : "#1d241d"
+        }
+        fontSize={28}
+        bold={active}
+      />
+    </group>
+  );
+}
+
+function ScaleBackdrop({
+  width,
+  maxHeight,
+  isDark,
+}: {
+  width: number;
+  maxHeight: number;
+  isDark: boolean;
+}) {
+  const ticks = [25, 50, 75, 100];
+  const lineColor = isDark ? "#2d382d" : "#c9c6d4";
+
+  return (
+    <group position={[0, 0, -1.05]}>
+      {ticks.map((pct) => {
+        const y = (pct / 100) * maxHeight;
+        return (
+          <group key={pct} position={[0, y, 0]}>
+            <mesh>
+              <boxGeometry args={[width, 0.018, 0.018]} />
+              <meshBasicMaterial color={lineColor} />
+            </mesh>
+            <SpriteBadge
+              text={`${pct}%`}
+              position={[-width / 2 - 0.62, 0, 0]}
+              scaleHeight={0.30}
+              bgColor={isDark ? "rgba(18, 25, 18, 0.92)" : "rgba(255, 255, 255, 0.95)"}
+              borderColor={isDark ? "rgba(236,235,243,0.18)" : "rgba(12,18,12,0.18)"}
+              textColor={isDark ? "#cbd2d6" : "#3a4042"}
+              fontSize={26}
+              bold={false}
+            />
+          </group>
+        );
+      })}
     </group>
   );
 }
@@ -147,18 +373,24 @@ function BenchmarksRig({
   onSelect: (entry: BenchmarkEntry) => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const maxValue = useMemo(
-    () => Math.max(...entries.map((e) => e.value), 1),
-    [entries],
-  );
+  const maxHeight = 3.5;
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    if (autoRotate && !orbitRef.current.dragging && !reducedMotion) {
-      orbitRef.current.azimuth += dt * 0.26;
+    orbitRef.current.elapsed += dt;
+
+    let targetRotY = orbitRef.current.azimuth;
+    if (
+      autoRotate &&
+      !orbitRef.current.dragging &&
+      !orbitRef.current.userInteracted &&
+      !reducedMotion
+    ) {
+      targetRotY = 0.06 + Math.sin(orbitRef.current.elapsed * 0.55) * 0.16;
+      orbitRef.current.azimuth = targetRotY;
     }
+
     if (groupRef.current) {
-      const targetRotY = orbitRef.current.azimuth;
       const targetRotX = orbitRef.current.polar;
       const damp = reducedMotion ? 1 : 1 - Math.exp(-8 * dt);
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
@@ -174,13 +406,14 @@ function BenchmarksRig({
     }
   });
 
-  const plinthWidth = Math.max(7.5, entries.length * 1.28);
+  const spacing = entries.length > 6 ? 1.45 : 1.65;
+  const plinthWidth = Math.max(8.8, entries.length * spacing + 1.1);
 
   return (
-    <group ref={groupRef} position={[0, -1.65, 0]}>
+    <group ref={groupRef} position={[0, -1.38, 0]}>
       {/* Architectural plinth */}
-      <mesh position={[0, -0.14, 0]} receiveShadow>
-        <boxGeometry args={[plinthWidth, 0.22, 2.5]} />
+      <mesh position={[0, -0.14, 0.15]} receiveShadow>
+        <boxGeometry args={[plinthWidth, 0.22, 2.9]} />
         <meshStandardMaterial
           color={isDark ? "#151d15" : "#e3e1ea"}
           roughness={0.85}
@@ -199,13 +432,20 @@ function BenchmarksRig({
         position={[0, 0.005, 0]}
       />
 
+      {/* Back-wall 25% / 50% / 75% / 100% scale guide */}
+      <ScaleBackdrop
+        width={plinthWidth - 0.6}
+        maxHeight={maxHeight}
+        isDark={isDark}
+      />
+
       {entries.map((entry, idx) => (
         <BarColumn
           key={entry.id}
           entry={entry}
           index={idx}
           total={entries.length}
-          maxValue={maxValue}
+          maxValue={100}
           isSelected={entry.id === selectedId}
           isHovered={entry.id === hoveredId}
           isDark={isDark}
@@ -225,14 +465,17 @@ export function ModelBenchmarks3D({
   isDark,
   autoRotate,
   reducedMotion,
+  storyCaption,
 }: ModelBenchmarks3DProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const orbitRef = useRef<OrbitState>({
-    azimuth: -0.28,
-    polar: 0.14,
+    azimuth: 0.08,
+    polar: 0.11,
     dragging: false,
     lastX: 0,
     lastY: 0,
+    userInteracted: false,
+    elapsed: 0,
   });
 
   const activeEntry =
@@ -241,9 +484,10 @@ export function ModelBenchmarks3D({
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--rule)] bg-[var(--bg)]">
       <div
-        className="relative h-[290px] sm:h-[360px] w-full select-none touch-pan-y"
+        className="relative h-[330px] sm:h-[400px] w-full select-none touch-pan-y"
         onPointerDown={(e) => {
           orbitRef.current.dragging = true;
+          orbitRef.current.userInteracted = true;
           orbitRef.current.lastX = e.clientX;
           orbitRef.current.lastY = e.clientY;
         }}
@@ -256,8 +500,8 @@ export function ModelBenchmarks3D({
           orbitRef.current.azimuth += dx * 0.008;
           orbitRef.current.polar = THREE.MathUtils.clamp(
             orbitRef.current.polar + dy * 0.004,
-            -0.2,
-            0.48,
+            -0.18,
+            0.45,
           );
         }}
         onPointerUp={() => {
@@ -268,16 +512,22 @@ export function ModelBenchmarks3D({
           document.body.style.cursor = "";
         }}
       >
+        {storyCaption && (
+          <div className="pointer-events-none absolute top-3 left-3 z-10 max-w-[calc(100%-24px)] rounded-full border border-[var(--rule)] bg-[var(--surface)]/92 px-3 py-1 text-[11px] font-medium text-[var(--text)] backdrop-blur-xs">
+            {storyCaption}
+          </div>
+        )}
+
         <Canvas
           shadows
           dpr={[1, 2]}
-          camera={{ position: [0, 2.35, 10.6], fov: 40 }}
+          camera={{ position: [0, 2.3, 13.2], fov: 37 }}
           gl={{ antialias: true, alpha: true }}
         >
-          <ambientLight intensity={isDark ? 0.85 : 1.05} />
+          <ambientLight intensity={isDark ? 0.9 : 1.1} />
           <directionalLight
             position={[6, 9, 7]}
-            intensity={isDark ? 1.4 : 1.25}
+            intensity={isDark ? 1.35 : 1.25}
             castShadow
           />
           <directionalLight
@@ -300,7 +550,7 @@ export function ModelBenchmarks3D({
         </Canvas>
 
         <div className="pointer-events-none absolute bottom-2.5 right-3 text-[11px] text-[var(--muted)]">
-          Drag to orbit · Click any bar to inspect
+          Drag to orbit · Hover or click any 3D bar
         </div>
       </div>
 

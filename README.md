@@ -30,7 +30,7 @@ Citizens type a complaint in plain English or Hinglish and immediately receive:
 
 ### Landing Experience (Light & Dark + 3D Scroll Story)
 
-| Light Hero (with GitHub CTA & 3D Paper Sheet) | Dark Hero |
+| Light Hero (with Benchmarks & GitHub CTAs) | Dark Hero |
 | :---: | :---: |
 | ![Landing Hero Light](screenshots/01-landing-hero-light.png) | ![Landing Hero Dark](screenshots/02-landing-hero-dark.png) |
 
@@ -72,7 +72,7 @@ View personal stats, urgency breakdown bars, top routed ministries, edit your pr
 | ![Departments Directory](screenshots/14-departments-page.png) | ![About Page](screenshots/15-about-page.png) |
 
 ### 6. Interactive 3D & Data Visualization Suite (`/analytics`)
-Explore interactive Three.js 3D bar columns (`Pipeline Accuracy`, `Model Size & RAM`, `No-Leak & Live Probe`), hoverable SVG donut charts (`Urgency`, `Resolution`, `Corpus/Split/RSS`), feature-engineering comparisons, urgency per-class metrics, and the Phase 8 test audit.
+Explore interactive Three.js 3D bar columns (`Model Accuracy`, `NLP Techniques`, `Real-World & 500-Audit`) with floating live `%` & model labels, hoverable SVG donut charts (`Urgency`, `Resolution`, `Corpus Origin` / `Train/Test Split` / `500-Query Audit`), feature-engineering comparisons, urgency per-class metrics, and the final 500-statement API scorecard (`432/500` · `96.80%` unseen GRV · `0` crashes).
 
 | Analytics 3D Benchmark Stage (Light) | Analytics Full Charts & Metrics (Dark) |
 | :---: | :---: |

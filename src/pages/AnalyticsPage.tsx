@@ -17,9 +17,9 @@ import {
 import {
   CORPUS_COMPOSITION_MODES,
   FEATURE_ENGINEERING_STUDIES,
-  FOOTPRINT_BENCHMARKS,
   LIVE_500_BENCHMARK_SUMMARY,
   LIVE_500_SAMPLES,
+  NLP_TECHNIQUE_BENCHMARKS,
   PIPELINE_ACCURACY_BENCHMARKS,
   RESOLUTION_DISTRIBUTION,
   TEST_SUITE_CATEGORIES,
@@ -39,7 +39,7 @@ const ModelBenchmarks3D = lazy(() =>
   })),
 );
 
-type StageTab = "accuracy" | "compression" | "validation";
+type StageTab = "accuracy" | "features" | "validation";
 type CorpusMode = keyof typeof CORPUS_COMPOSITION_MODES;
 type UrgencyMetricMode = "all" | "precision" | "recall" | "f1";
 
@@ -75,13 +75,13 @@ function InteractiveDonutChart({
   const focused = activeIdx !== null ? slices[activeIdx] : null;
 
   return (
-    <article className="flex flex-col justify-between rounded-xl border border-[var(--rule)] bg-[var(--surface)] p-5">
+    <article className="flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--rule)] bg-[var(--surface)] p-5">
       <div>
         <h3 className="font-display text-lg font-medium tracking-[-0.015em] text-[var(--text)]">
           {title}
         </h3>
 
-        <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+        <div className="mt-5 flex flex-col items-center gap-5">
           <div className="relative h-40 w-40 shrink-0">
             <svg
               viewBox="0 0 156 156"
@@ -135,12 +135,12 @@ function InteractiveDonutChart({
             </div>
           </div>
 
-          <ul className="w-full min-w-0 flex-1 space-y-2 text-xs">
+          <ul className="w-full min-w-0 space-y-2 text-xs">
             {slices.map((slice, idx) => {
               const dotColor = isDark ? slice.colorDark : slice.colorLight;
               const isActive = activeIdx === idx;
               return (
-                <li key={slice.label}>
+                <li key={slice.label} className="min-w-0">
                   <button
                     type="button"
                     onMouseEnter={() => setActiveIdx(idx)}
@@ -149,13 +149,13 @@ function InteractiveDonutChart({
                       setActiveIdx((prev) => (prev === idx ? null : idx))
                     }
                     className={cn(
-                      "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left transition-colors cursor-pointer",
+                      "flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left transition-colors cursor-pointer",
                       isActive
                         ? "bg-[var(--tint)]/45 text-[var(--text)]"
                         : "hover:bg-[var(--bg)] text-[var(--text)]",
                     )}
                   >
-                    <span className="flex items-center gap-2 min-w-0">
+                    <span className="flex items-center gap-2 min-w-0 flex-1">
                       <span
                         className="h-2.5 w-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: dotColor }}
@@ -165,7 +165,7 @@ function InteractiveDonutChart({
                         {slice.label}
                       </span>
                     </span>
-                    <span className="tabular-nums text-[var(--muted)] shrink-0">
+                    <span className="tabular-nums text-[var(--muted)] shrink-0 whitespace-nowrap">
                       {slice.count.toLocaleString()} ({slice.percentage}%)
                     </span>
                   </button>
@@ -210,13 +210,23 @@ export default function AnalyticsPage() {
   }, []);
 
   const stageEntries = useMemo<BenchmarkEntry[]>(() => {
-    if (stageTab === "compression") return FOOTPRINT_BENCHMARKS;
+    if (stageTab === "features") return NLP_TECHNIQUE_BENCHMARKS;
     if (stageTab === "validation") return VALIDATION_PROGRESSION;
     return PIPELINE_ACCURACY_BENCHMARKS;
   }, [stageTab]);
 
+  const stageCaption = useMemo(() => {
+    if (stageTab === "features") {
+      return "How NLP preprocessing & feature selection preserve 98.40% accuracy with 10x fewer features";
+    }
+    if (stageTab === "validation") {
+      return "Real-world unseen accuracy, 500-query live stability & zero-overlap stress tests";
+    }
+    return "Comparing model accuracy (%) across Dept RF-40, Urgency, Resolution & 500-query live tests";
+  }, [stageTab]);
+
   const [selectedEntryId, setSelectedEntryId] = useState<string>(
-    PIPELINE_ACCURACY_BENCHMARKS[2].id,
+    PIPELINE_ACCURACY_BENCHMARKS[0].id,
   );
 
   useEffect(() => {
@@ -288,10 +298,10 @@ export default function AnalyticsPage() {
             <strong className="font-medium text-[var(--text)]">31,500</strong>{" "}
             rows across{" "}
             <strong className="font-medium text-[var(--text)]">97</strong>{" "}
-            departments), no-leak holdout evaluations, model compression, runtime
-            RSS memory profiling, and the{" "}
+            central ministries), NLP feature-engineering experiments, no-leak
+            holdout tests, and our{" "}
             <strong className="font-medium text-[var(--text)]">500</strong>
-            -statement live API benchmark.
+            -statement live API audit.
           </p>
         </section>
 
@@ -358,9 +368,9 @@ export default function AnalyticsPage() {
             <div className="flex flex-wrap items-center gap-2">
               {(
                 [
-                  ["accuracy", "Pipeline Accuracy (%)"],
-                  ["compression", "Model Size & RAM (MB)"],
-                  ["validation", "No-Leak & Live Probe"],
+                  ["accuracy", "Model Accuracy (%)"],
+                  ["features", "NLP Techniques (%)"],
+                  ["validation", "Real-World & 500-Audit (%)"],
                 ] as const
               ).map(([tabId, tabLabel]) => (
                 <button
@@ -429,6 +439,7 @@ export default function AnalyticsPage() {
                   isDark={isDark}
                   autoRotate={autoRotate}
                   reducedMotion={reducedMotion}
+                  storyCaption={stageCaption}
                 />
               </Suspense>
             </WebGLErrorBoundary>
@@ -505,11 +516,11 @@ export default function AnalyticsPage() {
                 id="donuts-heading"
                 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--text)]"
               >
-                Dataset &amp; Runtime Composition
+                Dataset &amp; Benchmark Breakdown
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-[var(--muted)]">
-                Class distributions across all 31,500 cleaned records and
-                backend memory allocation.
+                Explore urgency &amp; turnaround label distributions across 31,500
+                complaints alongside corpus sources and 500-query live results.
               </p>
             </div>
 
@@ -518,7 +529,7 @@ export default function AnalyticsPage() {
                 [
                   ["origin", "Corpus Origin"],
                   ["split", "Train/Test Split"],
-                  ["memory", "Runtime RAM"],
+                  ["bench500", "500-Query Audit"],
                 ] as const
               ).map(([modeKey, label]) => (
                 <button
