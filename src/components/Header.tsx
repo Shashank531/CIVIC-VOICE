@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { LayoutDashboard, Menu, X } from "lucide-react";
+import { GitHubIcon } from "@/components/GitHubIcon";
 import { CivicVoiceLogo } from "@/components/CivicVoiceLogo";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ThemeToggleButton2 } from "@/components/skiper/skiper4";
@@ -92,6 +93,17 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
             Departments
           </NavLink>
           <NavLink
+            to="/analytics"
+            className={({ isActive }) =>
+              cn(
+                "whitespace-nowrap transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm",
+                isActive && "text-[var(--accent)]",
+              )
+            }
+          >
+            Analytics
+          </NavLink>
+          <NavLink
             to="/about"
             className={({ isActive }) =>
               cn(
@@ -118,6 +130,17 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
         </nav>
 
         <div className="flex items-center gap-2.5 lg:gap-3 shrink-0">
+          <a
+            href="https://github.com/Shashank531/CIVIC-VOICE"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open GitHub repository"
+            title="View source on GitHub"
+            className="hidden sm:inline-flex size-9 items-center justify-center rounded-full border border-[var(--rule-strong)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] shrink-0"
+          >
+            <GitHubIcon className="h-4 w-4" />
+          </a>
+
           <ThemeToggleButton2 className="size-9 p-1.5 shrink-0" />
 
           {user ? (
@@ -184,6 +207,15 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
               Departments
             </NavLink>
             <NavLink
+              to="/analytics"
+              onClick={() => setMenuOpen(false)}
+              className={({ isActive }) =>
+                cn("py-1.5", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
+              }
+            >
+              Model Analytics
+            </NavLink>
+            <NavLink
               to="/about"
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
@@ -223,6 +255,16 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
               >
                 File a complaint
               </PrimaryButton>
+              <a
+                href="https://github.com/Shashank531/CIVIC-VOICE"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMenuOpen(false)}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--rule-strong)] text-sm font-medium text-[var(--text)]"
+              >
+                <GitHubIcon className="h-4 w-4" />
+                <span>GitHub Repository</span>
+              </a>
             </div>
           </nav>
         </div>

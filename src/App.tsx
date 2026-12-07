@@ -7,6 +7,7 @@ import AboutPage from "@/pages/AboutPage";
 import SignInPage from "@/pages/SignInPage";
 import FileComplaintPage from "@/pages/FileComplaintPage";
 import DashboardPage from "@/pages/DashboardPage";
+import AnalyticsPage from "@/pages/AnalyticsPage";
 import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { Header } from "@/components/Header";
@@ -170,6 +171,7 @@ export default function App() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/results" element={<ResultsPage />} />
             <Route path="/departments" element={<DepartmentsPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/about" element={<AboutPage />} />
           </Routes>
           <BackgroundAudioControl />

@@ -107,6 +107,25 @@ export function CrowdFooterSection({
                     Try it
                   </a>
                 </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/analytics")}
+                    className="hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-sm"
+                  >
+                    Model analytics
+                  </button>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/Shashank531/CIVIC-VOICE"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[var(--accent)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-sm"
+                  >
+                    GitHub repo
+                  </a>
+                </li>
               </ul>
             </div>
 

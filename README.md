@@ -1,12 +1,204 @@
 # Civic Voice — Civic Complaint Intelligence System
 
-An end-to-end NLP + Machine Learning grievance intelligence platform built with **FastAPI**, **Scikit-learn**, **SpaCy**, **NLTK**, **SQLite**, **React**, **TypeScript**, and **Three.js**.
+**Live Web App:** **https://civic-voice-eta.vercel.app**  
+**GitHub Repository:** **https://github.com/Shashank531/CIVIC-VOICE**
 
-- **Live Frontend:** https://civic-voice-eta.vercel.app
-- **Coverage:** 97 Indian Central Ministries & Departments
-- **Core Pipeline:** NLP preprocessing (`_get_nlp()` lazy-cached SpaCy + NLTK) → Combined Feature Engineering + RFE (500 features) → Department (`RandomForestClassifier`), Urgency (`RandomForestClassifier` + emergency keyword overrides), Resolution (`LogisticRegression`) → Context-Aware Policy Summarizer (`AMRUT 2.0` / `Jal Jeevan Mission` + TF-IDF top-3 extraction)
+An end-to-end **Natural Language Processing (NLP) + Feature Engineering + Machine Learning** grievance intelligence platform covering **97 Indian Central Ministries & Departments** (`CPGRAMS` base dataset + 97-department expansion).
 
-## Local Quick Start
+Citizens type a complaint in plain English or Hinglish and immediately receive:
+1. **Predicted Ministry / Department** (out of **97** classes) with confidence score
+2. **Urgency Triage** (`Critical` / `High` / `Medium` / `Low`) combining ML with deterministic emergency keyword overrides
+3. **Expected Resolution Window** (`Fast: 3–7 days` · `Medium: 8–30 days` · `Slow: 30+ days`)
+4. **Context-Aware Government Policy Summary** (extracts the top 3 TF-IDF policy sentences across 97 charters, with urban/rural scheme awareness such as **AMRUT 2.0** vs **Jal Jeevan Mission**)
+5. **Named Entities (`SpaCy NER`)** + personal Citizen Code dashboard, routing feedback, and per-user CSV export backed by SQLite
+
+| Key Metric | Verified Value |
+| :--- | :--- |
+| **Live App** | [civic-voice-eta.vercel.app](https://civic-voice-eta.vercel.app) |
+| **Departments Covered** | **97** Central Ministries & Departments |
+| **Cleaned Corpus (`cpgrams_clean.csv`)** | **31,500** rows (`16,455` unique complaints) |
+| **Department Classifier (`RF-40, compress=3`)** | **98.40%** (`n_test = 6,300` · `11.96 MB`) |
+| **No-Leak Natural CPGRAMS Validation (`GRV`)** | **98.18%** (`n = 880` unseen texts · `95.52%` combined `97`-class) |
+| **Urgency Classifier (`RF-30, max_depth=10`)** | **83.40%** (`0.51 MB`) + rule override (`3/3` Critical emergencies) |
+| **Resolution Classifier (`LogisticRegression`)** | **48.11%** (`3` pace classes) |
+| **Phase 8 Pipeline Audit (`152` test cases)** | **0 API Crashes** |
+
+---
+
+## Live Preview Screenshots
+
+### Landing Experience (Light & Dark + 3D Scroll Story)
+
+| Light Hero (with GitHub CTA & 3D Paper Sheet) | Dark Hero |
+| :---: | :---: |
+| ![Landing Hero Light](screenshots/01-landing-hero-light.png) | ![Landing Hero Dark](screenshots/02-landing-hero-dark.png) |
+
+| Problem Statement | Interactive 3D Courthouse Dome (04/04) |
+| :---: | :---: |
+| ![Problem Section](screenshots/03-landing-problem.png) | ![3D Story Dome](screenshots/04-landing-story-dome.png) |
+
+| Live Answer Slip Preview | How the Pipeline Works |
+| :---: | :---: |
+| ![Answer Slip](screenshots/05-landing-answer-slip.png) | ![How It Works](screenshots/06-landing-how-it-works.png) |
+
+| 97-Department Marquee | Live Try-It Widget | Crowd & Footer |
+| :---: | :---: | :---: |
+| ![Departments Marquee](screenshots/07-landing-departments.png) | ![Try It Section](screenshots/08-landing-try-it.png) | ![Crowd Footer](screenshots/09-landing-footer.png) |
+
+---
+
+## How to Use the Website (Page-by-Page Walkthrough)
+
+### 1. Sign In with a Passwordless Citizen Code (`/sign-in`)
+Enter your name and optional city to generate an instant short Citizen Code (e.g., `SHASH48`), or enter your existing code to restore your profile and complaint history.
+![Citizen Code Login](screenshots/10-signin-page.png)
+
+### 2. File & Analyze a Complaint (`/file`)
+Write your grievance in plain English or Hinglish. The status bar confirms the live FastAPI ML backend (`97 Departments` online), and optional location is auto-detected via SpaCy NER if left blank.
+![File Complaint Page](screenshots/11-file-complaint-page.png)
+
+### 3. Inspect Full ML + Policy Results (`/results`)
+Receive the routed department with confidence percentage, color-coded urgency badge, expected resolution timeframe, extracted named entities (`GPE`, `DATE`, `CARDINAL`), Citizens' Charter policy summary, PDF export, and a **1–5 star routing accuracy feedback** form.
+![Results Page](screenshots/12-results-page.png)
+
+### 4. Track History & Export Your CSV (`/dashboard`)
+View personal stats, urgency breakdown bars, top routed ministries, edit your profile, search/filter or delete complaints, and download a **user-isolated CSV** (`GET /export/complaints.csv?user_code=...`).
+![Citizen Dashboard](screenshots/13-dashboard-page.png)
+
+### 5. Explore All 97 Ministries (`/departments`) & Technical Architecture (`/about`)
+| 97 Searchable Central Ministries | About & Pipeline Overview |
+| :---: | :---: |
+| ![Departments Directory](screenshots/14-departments-page.png) | ![About Page](screenshots/15-about-page.png) |
+
+### 6. Interactive 3D & Data Visualization Suite (`/analytics`)
+Explore interactive Three.js 3D bar columns (`Pipeline Accuracy`, `Model Size & RAM`, `No-Leak & Live Probe`), hoverable SVG donut charts (`Urgency`, `Resolution`, `Corpus/Split/RSS`), feature-engineering comparisons, urgency per-class metrics, and the Phase 8 test audit.
+
+| Analytics 3D Benchmark Stage (Light) | Analytics Full Charts & Metrics (Dark) |
+| :---: | :---: |
+| ![Analytics 3D Light](screenshots/16-analytics-3d-light.png) | ![Analytics Dark Mode](screenshots/17-analytics-charts-dark.png) |
+
+### 7. Responsive Mobile Experience (`390×844`)
+| Mobile Home (`/`) | Mobile Analytics (`/analytics`) |
+| :---: | :---: |
+| ![Mobile Landing](screenshots/18-mobile-landing.png) | ![Mobile Analytics](screenshots/19-mobile-analytics.png) |
+
+---
+
+## End-to-End Architecture
+
+```mermaid
+flowchart LR
+    U["Citizen Browser (React 19 + Vite + Three.js on Vercel)"] -->|JSON over HTTPS via Cloudflare Tunnel| API["FastAPI Backend (api/main.py)"]
+    API --> NLP["NLP Pipeline (nlp/preprocessing.py): NLTK + Lazy SpaCy NER/POS/Lemma"]
+    NLP --> FE["Feature Engineering (features/feature_engineering.py): 5,000 TF-IDF + POS + NER + Urgency -> MinMaxScaler"]
+    FE -->|RFE Top 500 Features| DEPT["Department RF (40 trees, 97 classes)"]
+    FE -->|Full 5,014 Features| URG["Urgency RF (30 trees, depth 10)"]
+    FE -->|Full 5,014 Features| RES["Resolution LogisticRegression"]
+    API -->|Checked Before ML| RULE["Emergency Keyword Override (CRITICAL 0.99 / HIGH 0.85)"]
+    DEPT --> POL["Context-Aware Policy Summarizer (AMRUT 2.0 / Jal Jeevan / TF-IDF Top-3)"]
+    API --> DB["SQLite (data/civic_voice.db) + Auto-Synced CSVs (users, user_complaints, feedback)"]
+```
+
+---
+
+## How NLP & Feature Engineering Work
+
+### 1. NLP Preprocessing (`nlp/preprocessing.py`)
+Every complaint goes through a multi-stage linguistic pipeline supporting both English and code-mixed Hinglish:
+- **Fast Startup Optimization:** Checks `nltk.data.find(...)` before downloading `punkt`, `stopwords`, `wordnet`, `averaged_perceptron_tagger`, and `punkt_tab`, eliminating startup network stalls.
+- **Lazy-Cached SpaCy (`_get_nlp()`):** Loads `en_core_web_sm` once on the first request (`77.4 MB`) instead of at FastAPI module import.
+- **Hinglish-Safe Cleaning:** Lowercases and removes English NLTK stopwords + punctuation while **preserving Hindi/Hinglish keywords** (`paani`, `sadak`, `bijli`, `nahi`, `band`, etc.).
+- **Dual Normalization Benchmark:** Runs `PorterStemmer` (`0.9849`) vs SpaCy Lemmatization (`0.9856`) — Lemmatization is used in production for higher accuracy and clean root tokens.
+- **Linguistic Extraction:**
+  - **POS Tags:** Noun, verb, adjective counts and ratios.
+  - **Named Entity Recognition (`SpaCy NER`):** `GPE` (locations), `DATE` (timeframes), `CARDINAL` (numeric mentions), `ORG`, and `PERSON`.
+  - **N-grams:** Bigrams and trigrams from cleaned tokens.
+
+### 2. Feature Engineering (`features/feature_engineering.py`)
+Three distinct feature representations were engineered and benchmarked:
+1. **Set 1 — Bag of Words (`CountVectorizer`):** `max_features=5000`, `ngram_range=(1,2)`, `min_df=2` → `(25200, 5000)`
+2. **Set 2 — TF-IDF (`TfidfVectorizer`):** `max_features=5000`, `ngram_range=(1,2)`, `sublinear_tf=True`, `min_df=2` → `(25200, 5000)`
+3. **Set 3 — Combined Matrix + RFE Selection (`5,014` → `500` features):**
+   - **Component A (`5,000`):** Sublinear TF-IDF vector
+   - **Component B (`5`):** POS distribution (`noun_count`, `verb_count`, `adj_count`, `noun_ratio`, `verb_ratio`)
+   - **Component C (`4`):** Binary NER flags (`has_location`, `has_person`, `has_org`, `has_date`)
+   - **Component D (`5`):** Urgency signals (`numeric_count`, `sentence_count`, `avg_sentence_length`, `punctuation_density`, `TextBlob` polarity `sentiment_score`)
+   - **Scaling & Selection:** Numeric features (B–D) scaled via `MinMaxScaler`; `RFE` (guided by `LogisticRegression`) selects the **top `500`** features for department classification.
+
+### 3. Context-Aware Policy Summarizer (`nlp/policy_summarizer.py`)
+- Covers all **97** departments in `POLICY_DATA` (4–6 plain-English charter sentences per ministry).
+- **Urban vs. Rural Context Awareness (`detect_context()`):** Uses word-boundary regex (`\b...\b`, preventing substring false triggers such as `"gram"` inside `"CPGRAMS"`) against `URBAN_INDICATORS` and `RURAL_INDICATORS` so urban water complaints route to **AMRUT 2.0** (`15–30 days`), rural village water routes to **Jal Jeevan Mission** (`30–60 days`), and general queries fall back cleanly to TF-IDF top-3 sentence extraction.
+
+---
+
+## Dataset Used (`data/`)
+
+- **Base Corpus (`data/cpgrams_raw.csv`):** Real Indian citizen grievances from CPGRAMS (`pgportal.gov.in`) across `12` core ministries (`4,396` unique `GRV` complaints).
+- **97-Department Expansion (`data/synthetic_complaints.csv` via `data/generate_synthetic.py`):** Expanded dataset (`12,059` unique synthetic texts) covering all `97` official CPGRAMS central ministries and departments.
+- **Final Training Corpus (`data/cpgrams_clean.csv`):** **`31,500` rows × `5` columns** (`grievance_id`, `text`, `department`, `urgency`, `resolution`), `16,455` unique texts across `97` departments:
+  - **Urgency Split:** `High`: `20,998` (`66.7%`) · `Critical`: `4,563` (`14.5%`) · `Medium`: `3,705` (`11.8%`) · `Low`: `2,234` (`7.1%`)
+  - **Resolution Split:** `Medium (8–30d)`: `12,898` (`40.9%`) · `Fast (3–7d)`: `9,435` (`30.0%`) · `Slow (30+d)`: `9,167` (`29.1%`)
+- **Runtime Storage (`data/civic_voice.db`):** SQLite (`users`, `complaints`, `complaint_feedback` with `ON DELETE CASCADE`) automatically mirrored on every write to `data/users.csv`, `data/user_complaints.csv`, and `data/feedback.csv`.
+
+---
+
+## Model Training, Optimization & Verified Accuracy Numbers
+
+### 1. Core Model Benchmarks (`80/20` Stratified Split: `25,200` Train / `6,300` Test)
+
+| Task | Algorithm & Key Params | Accuracy | Weighted F1 | Artifact Size |
+| :--- | :--- | :---: | :---: | :---: |
+| **Department (97 classes)** | `RandomForestClassifier(n_estimators=40, random_state=42)` on Combined + RFE (`500`) | **98.40%** | `0.9840` | `11.96 MB` (`compress=3`) |
+| **Urgency (4 classes)** | `RandomForestClassifier(n_estimators=30, max_depth=10, min_samples_leaf=4, max_features="sqrt")` on Combined (`5,014`) | **83.40%** | `0.8014` | `0.51 MB` (`protocol=4`) |
+| **Resolution (3 classes)** | `LogisticRegression(max_iter=1000)` on Combined (`5,014`) | **48.11%** | `0.4666` | `0.12 MB` |
+
+### 2. Feature Set & Normalization Comparisons (`models/training_summary.txt`)
+
+| Experiment | Input Shape | Accuracy | Notes |
+| :--- | :---: | :---: | :--- |
+| **Set 1: Bag of Words (`LogisticRegression`)** | `(25200, 5000)` | **99.65%** | Baseline sparse counts |
+| **Set 2: TF-IDF (`LogisticRegression`)** | `(25200, 5000)` | **98.75%** | Sublinear TF unigrams + bigrams |
+| **Set 3: Combined + RFE (`LogisticRegression`)** | `(25200, 500)` | **86.05%** | Linear baseline on 500 features |
+| **Set 3: Combined + RFE (`RF-40` Production)** | `(25200, 500)` | **98.40%** | Non-linear tree ensemble |
+| **Stemming (`PorterStemmer`, `RF-100`)** | `(25200, 500)` | `98.49%` | Comparison baseline |
+| **Lemmatization (`SpaCy`, `RF-100`)** | `(25200, 500)` | **98.56%** | Selected (`+0.06%`) |
+
+### 3. Urgency Per-Class Metrics (`n_test = 6,300`) & Emergency Rule Override
+
+| Urgency Class | Support | Precision | Recall | F1-Score | Live Rule Safeguard (`api/main.py`) |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Critical** | `936` | `0.99` | `0.81` | `0.89` | `CRITICAL_URGENCY_KEYWORDS` (`death`, `gas leak`, `fire`, `collapse`, `hospital refusing emergency`, etc.) → forces `Critical (0.99)` |
+| **High** | `4,161` | `0.81` | `1.00` | `0.89` | `HIGH_URGENCY_KEYWORDS` (`60 days`, `90 days`, `6 months`, `1 year`, `elderly`, `widow`, `cancer patient`, etc.) → forces `High (0.85)` |
+| **Low** | `438` | `0.85` | `0.45` | `0.58` | Handled by ML (`urgency_override: false`) |
+| **Medium** | `765` | `0.95` | `0.19` | `0.32` | Handled by ML (`urgency_override: false`) |
+
+### 4. Anti-Leak Validation (`models/retrain_department.py`)
+Separating unique `GRV` and `SYN` texts **before** train-only balancing (`RandomForestClassifier(n_estimators=200)`):
+- **Held-out Original Natural Language (`12` core ministries, `n = 880`):** **98.18%** (`Weighted F1 = 0.9823`)
+- **Held-out Unique Synthetic (`85` remaining departments, `n = 2,091`):** **94.40%** (`Weighted F1 = 0.9455`)
+- **Combined 97-Class Unseen Test Set (`n = 2,971`):** **95.52%** (`Weighted F1 = 0.9553`)
+
+### 5. Phase 8 End-to-End API Verification (`tests/test_pipeline.py` · 152 Cases · 0 Crashes)
+
+| Verification Category | Cases | Result | Highlights |
+| :--- | :---: | :---: | :--- |
+| **Cat 1 — 97-Department Single-Sentence Probe** | `97` | `45/97 (46.39%)` → **`55/97 (56.70%)`** | `+10` matches after clean-split retrain |
+| **Cat 2 — Emergency Urgency Override** | `12` | **`3/3` Critical (`0.99`)** | Caught fatal pothole, gas leak & refused emergency care |
+| **Cat 3 — Code-Mixed Hinglish** | `8` | **`8/8` valid** | Hindi words preserved cleanly |
+| **Cat 4 — Short Inputs** | `10` | **`10/10` handled** | Graceful routing without failure |
+| **Cat 5 — Edge Cases / SQLi / XSS / 500w** | `10` | **`10/10` survived** | SQLite intact; `1`-char input rejected cleanly with HTTP `400` |
+| **Cat 6 — Foreign Languages** | `5` | **`5/5` survived** | Spanish, French, German, Chinese, Arabic |
+| **Cat 7 — Ambiguous Inputs** | `7` | **`7/7` valid** | Graceful low-confidence fallback |
+| **Urban/Rural Policy Context Check** | `3` | **`3/3` passed** | Urban water → `AMRUT 2.0`; Rural → `Jal Jeevan Mission`; General → `POLICY_DATA` |
+
+### 6. Model Compression & Memory Profile
+- `department_classifier.pkl`: `1,147.9 MB` (200 trees raw) → `199.68 MB` (40 trees raw) → **`11.96 MB`** (`joblib compress=3`, `98.9%` disk reduction)
+- `urgency_classifier.pkl`: `34.32 MB` (100 trees raw) → **`0.51 MB`** (30 trees, `max_depth=10`, `protocol=4`, `98.5%` disk reduction)
+- **Live Backend Runtime RSS (`psutil`):** `173.8 MB` Python/ML libs + `209.8 MB` Dept RF + `0.9 MB` Urgency RF + `77.4 MB` lazy SpaCy = **`461.9 MB`**.
+
+---
+
+## Quick Start & Documentation
 
 1. **Backend (`http://127.0.0.1:8000`):**
    ```bash
@@ -14,16 +206,15 @@ An end-to-end NLP + Machine Learning grievance intelligence platform built with 
    python -m spacy download en_core_web_sm
    python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
    ```
-
 2. **Frontend (`http://localhost:5173`):**
    ```bash
    npm install
    npm run dev
    ```
-
-3. **Optional Tunnel for Remote Vercel Frontend (`VITE_API_URL`):**
+3. **Cloudflare Tunnel (for `https://civic-voice-eta.vercel.app`):**
    ```powershell
    cloudflared tunnel --protocol http2 --url http://127.0.0.1:8000
    ```
 
-See [docs/PHASE_TRACKER.md](docs/PHASE_TRACKER.md) and [docs/SETUP.md](docs/SETUP.md) for full documentation.
+See full project docs in [`docs/`](docs/README.md):
+- [docs/PHASE_TRACKER.md](docs/PHASE_TRACKER.md) · [docs/VIVA_PREP.md](docs/VIVA_PREP.md) · [docs/SETUP.md](docs/SETUP.md) · [docs/API_DOCS.md](docs/API_DOCS.md) · [docs/MODEL_DETAILS.md](docs/MODEL_DETAILS.md) · [docs/FEATURE_ENGINEERING.md](docs/FEATURE_ENGINEERING.md) · [docs/DATASET.md](docs/DATASET.md) · [docs/NLP_PIPELINE.md](docs/NLP_PIPELINE.md)
