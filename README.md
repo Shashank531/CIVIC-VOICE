@@ -2,6 +2,43 @@
 
 **GitHub Repository:** **https://github.com/Shashank531/CIVIC-VOICE**
 
+## Start the App
+
+Install and start Docker Desktop (Windows/macOS) or Docker Engine with the Compose plugin (Linux). Then run from Command Prompt or a terminal:
+
+```bash
+git clone https://github.com/Shashank531/CIVIC-VOICE.git
+cd CIVIC-VOICE
+docker compose up --build -d
+```
+
+Open **http://localhost:8080**. The first build downloads dependencies and may take a few minutes. The frontend and API start together, and application data persists in a Docker volume.
+
+Stop the app without deleting its data:
+
+```bash
+docker compose down
+```
+
+The app is available while the host computer is running. It is not automatically exposed to the public internet.
+
+### Local Development
+
+Start the API in one terminal:
+
+```bash
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+In another terminal:
+
+```bash
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**. Vite forwards `/api` requests to FastAPI.
+
 An end-to-end **Natural Language Processing (NLP) + Feature Engineering + Machine Learning** grievance intelligence platform covering **97 Indian Central Ministries & Departments** (`CPGRAMS` base dataset + 97-department expansion).
 
 Citizens type a complaint in plain English or Hinglish and immediately receive:
@@ -211,44 +248,7 @@ Separating unique `GRV` and `SYN` texts **before** train-only balancing (`Random
 
 ---
 
-## Quick Start: Self-Host with Docker
-
-Install Docker Desktop (Windows/macOS) or Docker Engine with the Compose plugin (Linux), then run from the project root:
-
-```bash
-docker compose up --build -d
-```
-
-Open **http://localhost:8080**. The frontend and API are served together; the API is not exposed as a separate host port. Complaint and account data persist in the `civic_voice_data` Docker volume. To stop the app without deleting its data:
-
-```bash
-docker compose down
-```
-
-To follow application logs:
-
-```bash
-docker compose logs -f
-```
-
-The app runs only while this computer and Docker are running. Other devices on the same network can use `http://<host-LAN-IP>:8080`; do not expose it directly to the public internet without adding appropriate hosting, TLS, and security controls.
-
-### Local Development
-
-Start the API in one terminal:
-
-```bash
-python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
-```
-
-In another terminal, start the Vite frontend:
-
-```bash
-npm install
-npm run dev
-```
-
-Open **http://localhost:5173**. Vite forwards `/api` requests to the local FastAPI server.
+## Documentation
 
 See full project docs in [`docs/`](docs/README.md):
 - [docs/PHASE_TRACKER.md](docs/PHASE_TRACKER.md) · [docs/VIVA_PREP.md](docs/VIVA_PREP.md) · [docs/SETUP.md](docs/SETUP.md) · [docs/API_DOCS.md](docs/API_DOCS.md) · [docs/MODEL_DETAILS.md](docs/MODEL_DETAILS.md) · [docs/FEATURE_ENGINEERING.md](docs/FEATURE_ENGINEERING.md) · [docs/DATASET.md](docs/DATASET.md) · [docs/NLP_PIPELINE.md](docs/NLP_PIPELINE.md)
