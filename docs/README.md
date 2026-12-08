@@ -26,6 +26,8 @@ An end-to-end NLP & Machine Learning web application where citizens submit griev
 ```
 
 ## Docs Index
+- [HOSTING_HISTORY.md](./HOSTING_HISTORY.md) — attempted public hosting methods, outcomes, and current deployment decision
+- [SETUP.md](./SETUP.md) — self-hosting, local development, and phone-on-the-same-Wi-Fi access
 - [PHASE_TRACKER.md](./PHASE_TRACKER.md)
 - [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md)
 - [DATASET.md](./DATASET.md)
@@ -33,6 +35,5 @@ An end-to-end NLP & Machine Learning web application where citizens submit griev
 - [FEATURE_ENGINEERING.md](./FEATURE_ENGINEERING.md)
 - [MODEL_DETAILS.md](./MODEL_DETAILS.md)
 - [API_DOCS.md](./API_DOCS.md)
-- [SETUP.md](./SETUP.md)
 - [VIVA_PREP.md](./VIVA_PREP.md)
 - [MASTER_CONTEXT.md](./MASTER_CONTEXT.md)

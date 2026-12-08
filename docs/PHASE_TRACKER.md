@@ -2,6 +2,8 @@
 # HOW TO USE: After completing each step, mark it [x] and save this file.
 # Self-hosted deployment: Docker Compose frontend + FastAPI + persistent SQLite volume
 
+Current deployment status and the record of Vercel, tunnel, Render, Oracle, and Cloudflare attempts are documented in [HOSTING_HISTORY.md](./HOSTING_HISTORY.md). There is no maintained public live URL; Compose runtime verification remains pending on a Docker-enabled machine.
+
 ---
 
 ## 📌 Important Context
@@ -174,6 +176,7 @@ Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
 - [x] Kept compact model artifacts (`department_classifier.pkl` **11.96 MB**, `urgency_classifier.pkl` **0.51 MB**) and lazy-loaded SpaCy
 - [x] Added Docker Compose services for the React frontend and FastAPI backend, with SQLite persisted in a named volume
 - [x] Routed frontend API calls through same-origin `/api` using Nginx in the self-hosted setup and Vite during local development
+- [x] Documented the public-hosting attempts, outcomes, and current self-hosting decision in `docs/HOSTING_HISTORY.md`
 - [ ] Build and run the Compose stack on a machine with Docker installed
 
 **Status:** Configuration complete; container startup verification pending.

@@ -1,5 +1,7 @@
 # Self-Hosting and Local Development
 
+There is no maintained public live URL for the full app. See [HOSTING_HISTORY.md](./HOSTING_HISTORY.md) for the Vercel/tunnel, Render Free, Oracle Cloud, and Cloudflare approaches and their outcomes.
+
 ## Requirements
 
 For the self-hosted Docker setup:

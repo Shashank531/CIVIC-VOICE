@@ -5,6 +5,8 @@
 - **Self-hosted app:** `http://localhost:8080` (API routes are under `/api`)
 - **Interactive Docs:** `http://127.0.0.1:8000/docs` locally or `http://localhost:8080/api/docs` when self-hosted; ReDoc is available at the corresponding `/redoc` path.
 
+There is no maintained public API base URL. The self-hosted Compose setup exposes the API through the frontend's same-origin `/api` route; do not configure a stale Vercel or temporary-tunnel URL. See [HOSTING_HISTORY.md](./HOSTING_HISTORY.md) for previous deployment attempts and status.
+
 ---
 
 ## Health & Discovery

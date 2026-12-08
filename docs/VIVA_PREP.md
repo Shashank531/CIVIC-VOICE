@@ -48,8 +48,9 @@
 - `detect_context()` in `nlp/policy_summarizer.py` uses word-boundary regex (`\b...\b`, preventing `"gram"` inside `"CPGRAMS"` from false-matching) to switch `Ministry of Jal Shakti` urban complaints to **AMRUT 2.0** (`15-30 days`) while keeping **Jal Jeevan Mission** for rural villages.
 
 ### Q7. Why is the app self-hosted?
-- The Python libraries, model loading, and SpaCy require about **`461.9 MB`** of runtime memory, which makes small free hosting tiers unreliable for this workload.
-- Docker Compose runs the frontend and API together on a machine with sufficient memory, keeps the database in a persistent volume, and avoids a rotating tunnel or third-party deployment dependency. The host must stay powered on for the app to be available.
+- The app needs the frontend, FastAPI, trained models, and persistent SQLite data together. The measured runtime was about **`462 MiB`**, with model-loading peaks around **`545–551 MiB`**, exceeding the Render Free memory limit observed during evaluation.
+- Vercel served the static frontend but still needed a reachable API. Temporary tunnels worked briefly or rotated/failed; Oracle account verification requested a credit card, so no VM was created. Docker Compose is the current supported way to run the full app on a machine the user controls, with SQLite persisted in a volume.
+- Self-hosting is not the same as a permanent public service: the host must remain online. A stable public URL still requires a suitably sized always-on host, persistent storage, and secure public networking. See [HOSTING_HISTORY.md](./HOSTING_HISTORY.md) for details.
 
 ### Q8. How is user data stored and isolated?
 - Browser stores only `user_code` in `localStorage`.

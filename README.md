@@ -35,6 +35,10 @@ The app runs on the computer or server; a phone does not need to install or run 
 
 Do not use `localhost` on the phone; it refers to the phone itself. If the page does not load, confirm both devices are on the same Wi-Fi and allow Docker Desktop or port `8080` through the host's firewall on a private network. This method is local-network access only; public access requires a properly secured internet-facing host.
 
+### Public Hosting Status
+
+There is currently **no maintained public live URL** for the complete app. Vercel plus temporary tunnels, Render Free, and Oracle Cloud were tried or evaluated but did not provide a dependable deployment for the frontend, API, models, and persistent database together. The Vercel Git connection was disconnected. See the [hosting history and decision record](docs/HOSTING_HISTORY.md) for what was tested, what was only considered, and why each option was not selected.
+
 ### Local Development
 
 Start the API in one terminal:

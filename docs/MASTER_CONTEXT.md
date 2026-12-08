@@ -5,6 +5,12 @@
 ## Project Summary
 **Civic Voice** is a self-hosted full-stack Feature Engineering + NLP civic grievance intelligence web platform covering **97** Indian Central Ministries & Departments (`CPGRAMS` base corpus + `97`-department synthetic expansion).
 
+## Current Hosting Status
+- No maintained public live URL is available for the complete app; the Vercel Git connection was disconnected.
+- The supported setup is the root Docker Compose stack (`compose.yaml`) with Nginx, FastAPI, and a persistent SQLite volume. It is reachable locally or on the same LAN, not automatically from the public internet.
+- The Compose runtime had not yet been verified in the earlier coding environment because Docker was unavailable there.
+- See [HOSTING_HISTORY.md](./HOSTING_HISTORY.md) for the full list and outcome of the hosting attempts and evaluations.
+
 ## Core Outputs per Complaint
 1. **Department (`97` classes):** Predicted by `RandomForestClassifier` (`n_estimators=40`, `compress=3`, `11.96 MB`, `98.40%` 80/20 accuracy) over `500` RFE-selected Combined features.
 2. **Urgency (`Low` / `Medium` / `High` / `Critical`):** Hybrid rule + ML prediction — `CRITICAL_URGENCY_KEYWORDS` (`0.99`) and `HIGH_URGENCY_KEYWORDS` (`0.85`) checked first (`urgency_override: true/false`), else `RandomForestClassifier` (`n_estimators=30, max_depth=10`, `0.51 MB`, `83.40%` accuracy).
@@ -50,4 +56,4 @@
 ## Phase Completion Status
 - **Phases 0–8:** ✅ **Complete** (Data, NLP, FE, Models, Policy Summarizer, FastAPI+SQLite API, Frontend+3D+Auth+Dashboard, 97-Department Expansion, Testing + Urgency/Leak/Urban-Rural Fixes)
 - **Phase 9:** Self-hosted Docker Compose setup (frontend + API + persistent SQLite volume; Docker runtime verification remains to be done on a Docker-enabled machine)
-- **Phase 10:** 🔄 Documentation synced in `docs/` (`PHASE_TRACKER.md`, `MODEL_DETAILS.md`, `FEATURE_ENGINEERING.md`, `API_DOCS.md`, `DATASET.md`, `NLP_PIPELINE.md`, `PROJECT_OVERVIEW.md`, `SETUP.md`, `README.md`)
+- **Phase 10:** 🔄 Documentation synced in `docs/` (`PHASE_TRACKER.md`, `MODEL_DETAILS.md`, `FEATURE_ENGINEERING.md`, `API_DOCS.md`, `DATASET.md`, `NLP_PIPELINE.md`, `PROJECT_OVERVIEW.md`, `SETUP.md`, `HOSTING_HISTORY.md`, `README.md`)

@@ -31,4 +31,4 @@ Citizens filing complaints or tracking their grievances without technical knowle
 ## Tech Stack
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, React Router, Three.js / React Three Fiber, GSAP, Lenis, Framer Motion — served by Nginx in the self-hosted Compose setup
 - **Backend:** FastAPI, Uvicorn, SQLite, NLTK, SpaCy (`en_core_web_sm`), Scikit-learn, TextBlob — available through the frontend's `/api` reverse-proxy route
-- **Self-hosting:** Run `docker compose up --build -d` and open `http://localhost:8080`; the SQLite data is persisted in a named Docker volume.
+- **Self-hosting:** Run `docker compose up --build -d` and open `http://localhost:8080`; the SQLite data is persisted in a named Docker volume. This is not a public URL; see [HOSTING_HISTORY.md](./HOSTING_HISTORY.md) for the deployment decision and previous hosting attempts.
