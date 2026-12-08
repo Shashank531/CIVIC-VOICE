@@ -39,6 +39,12 @@ docker compose down
 
 The service is available only while the host computer and Docker are running. Devices on the same local network can visit `http://<host-LAN-IP>:8080`. This setup does not make the app available on the public internet; avoid router port-forwarding without adding appropriate TLS, authentication, and security controls.
 
+### Open on a Phone or Tablet
+
+Docker Compose runs on the host computer or server, not directly on the phone. Keep the host running and connect the phone to the same Wi-Fi network. Find the host's local IPv4 address (`ipconfig` on Windows, `ipconfig getifaddr en0` on macOS, or `hostname -I` on Linux), then open `http://<host-LAN-IP>:8080` in the phone's browser. For example, if the host address is `192.168.1.25`, open `http://192.168.1.25:8080`.
+
+`localhost` on a phone points to the phone, not the host. If access fails, check the Wi-Fi connection and the host firewall's private-network access for port `8080`. This does not publish the app to the public internet.
+
 ## Local Development
 
 Install Python dependencies and language data:
@@ -69,7 +75,9 @@ Start the frontend from the repository root in a second terminal:
 npm run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies `/api` requests to FastAPI on port `8000`.
+Open `http://localhost:5173` on the host; Vite proxies `/api` requests to FastAPI on the host's port `8000`.
+
+For a mobile development preview, stop Vite and restart it with `npm run dev -- --host 0.0.0.0`. Then open `http://<host-LAN-IP>:5173` on a phone connected to the same Wi-Fi. This exposes the development server to the local network while it is running.
 
 ## Optional: Retraining and API Tests
 

@@ -22,6 +22,19 @@ docker compose down
 
 The app is available while the host computer is running. It is not automatically exposed to the public internet.
 
+### Open the App on a Phone or Tablet
+
+The app runs on the computer or server; a phone does not need to install or run Docker. To use it from a phone on the same Wi-Fi network:
+
+1. Keep Docker Compose running on the host computer.
+2. Find that computer's local IPv4 address:
+   - Windows: run `ipconfig` and find the **IPv4 Address** under the connected Wi-Fi adapter.
+   - macOS: run `ipconfig getifaddr en0`.
+   - Linux: run `hostname -I`.
+3. On the phone, open `http://<host-LAN-IP>:8080` in its browser. For example, use `http://192.168.1.25:8080` if that is the computer's address.
+
+Do not use `localhost` on the phone; it refers to the phone itself. If the page does not load, confirm both devices are on the same Wi-Fi and allow Docker Desktop or port `8080` through the host's firewall on a private network. This method is local-network access only; public access requires a properly secured internet-facing host.
+
 ### Local Development
 
 Start the API in one terminal:
@@ -37,7 +50,9 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173**. Vite forwards `/api` requests to FastAPI.
+Open **http://localhost:5173** on the host computer. Vite forwards `/api` requests to FastAPI running on the host computer.
+
+For a mobile preview during development, start Vite with `npm run dev -- --host 0.0.0.0`, then open `http://<host-LAN-IP>:5173` on a phone connected to the same Wi-Fi. This exposes the development server to the local network while it is running.
 
 An end-to-end **Natural Language Processing (NLP) + Feature Engineering + Machine Learning** grievance intelligence platform covering **97 Indian Central Ministries & Departments** (`CPGRAMS` base dataset + 97-department expansion).
 
