@@ -196,7 +196,7 @@ export function DepartmentsSection({
               type="button"
               onClick={() => setUserPaused((p) => !p)}
               aria-label={userPaused ? "Play department scroll" : "Pause department scroll"}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--text)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--text)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               {userPaused ? (
                 <>
@@ -215,7 +215,7 @@ export function DepartmentsSection({
           <button
             type="button"
             onClick={() => navigate("/departments")}
-            className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
           >
             <span>See all {DEPARTMENT_COUNT}</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -270,7 +270,7 @@ export function DepartmentsSection({
             <button
               type="button"
               onClick={() => onTryDepartment(activeDept)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer shrink-0 self-start md:self-auto"
+              className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer shrink-0 self-start md:self-auto"
             >
               <span>Test complaint for this dept</span>
               <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />

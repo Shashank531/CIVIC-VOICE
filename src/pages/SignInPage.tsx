@@ -109,7 +109,7 @@ export default function SignInPage() {
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Home</span>
@@ -117,7 +117,7 @@ export default function SignInPage() {
 
           <CivicVoiceLogo size="sm" />
 
-          <ThemeToggleButton2 className="size-9 p-1.5 shrink-0" />
+          <ThemeToggleButton2 className="size-11 p-2 shrink-0" />
         </div>
       </header>
 
@@ -169,7 +169,7 @@ export default function SignInPage() {
                   <button
                     type="button"
                     onClick={() => handleCopyCode(createdUser.user_code)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
                   >
                     {copied ? (
                       <>
@@ -244,7 +244,7 @@ export default function SignInPage() {
               <button
                 type="button"
                 onClick={logout}
-                className="inline-flex min-h-[40px] items-center rounded-full border border-[var(--rule-strong)] px-4 py-2 text-sm text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--rule-strong)] px-4 py-2 text-sm text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
               >
                 Switch account
               </button>

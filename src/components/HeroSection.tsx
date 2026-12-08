@@ -234,7 +234,7 @@ export function HeroSection({
 
                 <a
                   href="#how-it-works"
-                  className="inline-flex min-h-[40px] items-center justify-center sm:justify-start text-[0.9375rem] font-medium text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-[6px] transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+                  className="inline-flex min-h-11 items-center justify-center sm:justify-start text-[0.9375rem] font-medium text-[var(--text)] underline decoration-[var(--rule-strong)] underline-offset-[6px] transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
                 >
                   See how it works
                 </a>

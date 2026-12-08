@@ -267,35 +267,37 @@ export default function ResultsPage() {
 
       {/* Minimal editorial header */}
       <header className="relative z-10 border-b border-[var(--rule)] py-4 md:py-5 print:hidden">
-        <div className="civic-container flex items-center justify-between gap-4">
+        <div className="civic-container flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => navigate(user ? "/dashboard" : "/")}
-            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+            aria-label={user ? "Back to dashboard" : "Back home"}
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Back to Dashboard</span>
+            <span className="hidden sm:inline">Back to Dashboard</span>
           </button>
 
           <CivicVoiceLogo size="sm" />
 
-          <div className="flex items-center gap-2.5">
+          <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+              aria-label="Print or save as PDF"
+              className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Print / Save PDF</span>
             </button>
             <Link
               to="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
             >
               <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{user.user_code}</span>
             </Link>
-            <ThemeToggleButton2 className="size-9 p-1.5 shrink-0" />
+            <ThemeToggleButton2 className="size-11 p-2 shrink-0" />
           </div>
         </div>
       </header>
@@ -511,7 +513,7 @@ export default function ResultsPage() {
               {displayRef && (
                 <section
                   aria-labelledby="feedback-heading"
-                  className="rounded-xl border border-[var(--rule-strong)] bg-[var(--surface)] p-6 sm:p-7 space-y-5 print:hidden"
+                  className="rounded-xl border border-[var(--rule-strong)] bg-[var(--surface)] p-5 sm:p-7 space-y-5 print:hidden"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -542,7 +544,7 @@ export default function ResultsPage() {
                         type="button"
                         onClick={() => setFbIsAccurate(true)}
                         className={cn(
-                          "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
+                          "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
                           fbIsAccurate
                             ? "border-[var(--accent)] bg-[var(--tint)] text-[var(--accent)]"
                             : "border-[var(--rule-strong)] bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--text)]",
@@ -556,7 +558,7 @@ export default function ResultsPage() {
                         type="button"
                         onClick={() => setFbIsAccurate(false)}
                         className={cn(
-                          "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
+                          "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
                           !fbIsAccurate
                             ? "border-[var(--accent)] bg-[var(--tint)] text-[var(--accent)]"
                             : "border-[var(--rule-strong)] bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--text)]",
@@ -566,28 +568,31 @@ export default function ResultsPage() {
                         <span>Wrong Department</span>
                       </button>
 
-                      <div className="flex items-center gap-1 sm:ml-auto">
-                        <span className="text-xs text-[var(--muted)] mr-1.5">
+                      <div className="flex flex-col gap-1 sm:ml-auto sm:flex-row sm:items-center">
+                        <span className="text-xs text-[var(--muted)] sm:mr-1.5">
                           Rating:
                         </span>
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <button
-                            key={star}
-                            type="button"
-                            onClick={() => setFbRating(star)}
-                            aria-label={`Rate ${star} out of 5`}
-                            className="p-1 cursor-pointer"
-                          >
-                            <Star
-                              className={cn(
-                                "h-4 w-4 transition-colors",
-                                star <= fbRating
-                                  ? "fill-[var(--accent)] text-[var(--accent)]"
-                                  : "text-[var(--muted)]/45",
-                              )}
-                            />
-                          </button>
-                        ))}
+                        <div className="flex items-center">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setFbRating(star)}
+                              aria-label={`Rate ${star} out of 5`}
+                              aria-pressed={fbRating === star}
+                              className="inline-flex h-11 w-11 items-center justify-center cursor-pointer"
+                            >
+                              <Star
+                                className={cn(
+                                  "h-4 w-4 transition-colors",
+                                  star <= fbRating
+                                    ? "fill-[var(--accent)] text-[var(--accent)]"
+                                    : "text-[var(--muted)]/45",
+                                )}
+                              />
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
 
@@ -630,7 +635,7 @@ export default function ResultsPage() {
                         value={fbComment}
                         onChange={(e) => setFbComment(e.target.value)}
                         placeholder="Share why this classification helped or what should change..."
-                        className="w-full rounded-lg border border-[var(--rule-strong)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:outline-none"
+                        className="min-h-11 w-full rounded-lg border border-[var(--rule-strong)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:outline-none"
                       />
                     </div>
 
@@ -648,7 +653,7 @@ export default function ResultsPage() {
                     <button
                       type="submit"
                       disabled={fbSaving}
-                      className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--rule-strong)] bg-[var(--bg)] px-5 py-2 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--rule-strong)] bg-[var(--bg)] px-5 py-2 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
                     >
                       {fbSaving ? (
                         <>

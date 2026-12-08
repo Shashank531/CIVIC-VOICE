@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { PaperSheet } from "./PaperSheet";
 import { StoryParticles } from "./StoryParticles";
-import { sceneState } from "./sceneStore";
+import { sceneState, subscribeCanvasActive } from "./sceneStore";
 
 interface CivicSceneCanvasProps {
   isDark: boolean;
@@ -169,20 +169,13 @@ export default function CivicSceneCanvas({
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("mouseleave", onPointerLeave);
 
-    let rafId = 0;
-    const checkActive = () => {
-      setActive((prev) =>
-        prev !== sceneState.canvasActive ? sceneState.canvasActive : prev,
-      );
-      rafId = requestAnimationFrame(checkActive);
-    };
-    rafId = requestAnimationFrame(checkActive);
+    const unsubscribe = subscribeCanvasActive(setActive);
 
     return () => {
       alive = false;
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("mouseleave", onPointerLeave);
-      cancelAnimationFrame(rafId);
+      unsubscribe();
     };
   }, []);
 
@@ -204,7 +197,7 @@ export default function CivicSceneCanvas({
       }`}
     >
       <Canvas
-        dpr={[1, 1.75]}
+        dpr={isMobile ? [1, 1.25] : [1, 1.75]}
         frameloop={active ? "always" : "demand"}
         camera={{ fov: 35, position: [0, 0, 8], near: 0.1, far: 60 }}
         gl={{

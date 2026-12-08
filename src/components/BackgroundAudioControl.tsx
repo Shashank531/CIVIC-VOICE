@@ -101,7 +101,7 @@ export function BackgroundAudioControl() {
         aria-label={muted ? "Unmute background audio" : "Mute background audio"}
         aria-pressed={!muted}
         onClick={toggleMuted}
-        className="fixed bottom-5 right-5 z-50 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--rule-strong)] bg-[var(--bg)]/90 text-[var(--text)] shadow-lg backdrop-blur-sm transition-colors hover:bg-[var(--tint)]/40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] print:hidden"
+        className="mx-auto my-4 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--rule-strong)] bg-[var(--bg)]/90 text-[var(--text)] shadow-lg transition-colors hover:bg-[var(--tint)]/40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] lg:fixed lg:bottom-5 lg:right-5 lg:z-50 lg:m-0 lg:backdrop-blur-sm print:hidden"
       >
         {muted ? (
           <VolumeX className="h-5 w-5" aria-hidden="true" />

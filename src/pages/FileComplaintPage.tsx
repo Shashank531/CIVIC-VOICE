@@ -206,11 +206,11 @@ export default function FileComplaintPage() {
       <div aria-hidden="true" className="paper-grain-overlay" />
 
       <header className="relative z-10 border-b border-[var(--rule)] py-4 md:py-5">
-        <div className="civic-container flex items-center justify-between gap-4">
+        <div className="civic-container flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Home</span>
@@ -222,7 +222,7 @@ export default function FileComplaintPage() {
             {user ? (
               <Link
                 to="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
               >
                 <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{user.user_code}</span>
@@ -231,13 +231,13 @@ export default function FileComplaintPage() {
               <Link
                 to="/sign-in"
                 state={{ redirectTo: "/file" }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sign in</span>
               </Link>
             )}
-            <ThemeToggleButton2 className="size-9 p-1.5 shrink-0" />
+            <ThemeToggleButton2 className="size-11 p-2 shrink-0" />
           </div>
         </div>
       </header>
@@ -454,7 +454,7 @@ export default function FileComplaintPage() {
                         },
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
                   >
                     <span>Open Full Slip</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -462,7 +462,7 @@ export default function FileComplaintPage() {
                   {user && (
                     <Link
                       to="/dashboard"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-white hover:opacity-90"
                     >
                       <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Go to Dashboard</span>

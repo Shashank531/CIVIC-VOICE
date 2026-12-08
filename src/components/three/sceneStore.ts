@@ -41,3 +41,19 @@ export const sceneState = {
     { x: 0, y: 0, visible: false, anchorX: 0, anchorY: 0 },
   ] as ProjectedLabel[],
 };
+
+const canvasActiveListeners = new Set<(active: boolean) => void>();
+
+export function setCanvasActive(active: boolean) {
+  if (sceneState.canvasActive === active) return;
+  sceneState.canvasActive = active;
+  canvasActiveListeners.forEach((listener) => listener(active));
+}
+
+export function subscribeCanvasActive(listener: (active: boolean) => void) {
+  canvasActiveListeners.add(listener);
+  listener(sceneState.canvasActive);
+  return () => {
+    canvasActiveListeners.delete(listener);
+  };
+}

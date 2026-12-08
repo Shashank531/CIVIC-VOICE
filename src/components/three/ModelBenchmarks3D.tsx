@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { BenchmarkEntry } from "@/data/analyticsData";
+import { useIsMobile } from "@/hooks/useMediaPreferences";
 
 interface ModelBenchmarks3DProps {
   entries: BenchmarkEntry[];
@@ -467,6 +468,7 @@ export function ModelBenchmarks3D({
   reducedMotion,
   storyCaption,
 }: ModelBenchmarks3DProps) {
+  const isMobile = useIsMobile();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const orbitRef = useRef<OrbitState>({
     azimuth: 0.08,
@@ -520,7 +522,7 @@ export function ModelBenchmarks3D({
 
         <Canvas
           shadows
-          dpr={[1, 2]}
+          dpr={isMobile ? [1, 1.25] : [1, 2]}
           camera={{ position: [0, 2.3, 13.2], fov: 37 }}
           gl={{ antialias: true, alpha: true }}
         >

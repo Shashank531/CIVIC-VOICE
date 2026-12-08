@@ -3,6 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sampleDomePoints } from "./domeGeometry";
 import { DEPARTMENT_COUNT } from "@/data/departments";
+import { useIsMobile } from "@/hooks/useMediaPreferences";
 
 interface TryItSceneProps {
   activeDeptId: number;
@@ -604,9 +605,11 @@ function SculptureScene({
 }
 
 export function TryItRingCanvas(props: TryItSceneProps) {
+  const isMobile = useIsMobile();
+
   return (
     <Canvas
-      dpr={[1, 1.75]}
+      dpr={isMobile ? [1, 1.25] : [1, 1.75]}
       frameloop={props.isVisible ? "always" : "never"}
       camera={{ position: [0, 0.12, 6.0], fov: 35, near: 0.1, far: 30 }}
       gl={{

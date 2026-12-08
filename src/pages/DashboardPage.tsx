@@ -262,7 +262,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--text)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Home</span>
@@ -273,7 +273,7 @@ export default function DashboardPage() {
           <div className="flex items-center gap-2.5">
             <Link
               to="/file"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:opacity-90 transition-opacity"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:opacity-90 transition-opacity"
             >
               <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>New complaint</span>
@@ -284,12 +284,12 @@ export default function DashboardPage() {
                 logout();
                 navigate("/");
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3.5 py-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3.5 py-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Sign out</span>
             </button>
-            <ThemeToggleButton2 className="size-9 p-1.5 shrink-0" />
+            <ThemeToggleButton2 className="size-11 p-2 shrink-0" />
           </div>
         </div>
       </header>
@@ -390,7 +390,7 @@ export default function DashboardPage() {
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--rule-strong)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                  className="min-h-11 w-full rounded-lg border border-[var(--rule-strong)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
 
@@ -407,7 +407,7 @@ export default function DashboardPage() {
                   value={editCity}
                   onChange={(e) => setEditCity(e.target.value)}
                   placeholder="Auto-filled when filing"
-                  className="w-full rounded-lg border border-[var(--rule-strong)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:outline-none"
+                  className="min-h-11 w-full rounded-lg border border-[var(--rule-strong)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
 
@@ -415,7 +415,7 @@ export default function DashboardPage() {
                 <PrimaryButton
                   type="submit"
                   disabled={profileSaving}
-                  className="py-2 min-h-[38px] text-xs"
+                  className="py-2 min-h-11 text-xs"
                 >
                   {profileSaving ? "Saving..." : "Save Profile"}
                 </PrimaryButton>
@@ -570,7 +570,7 @@ export default function DashboardPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search complaints, ministries, or ref ID..."
-              className="w-full rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] pl-10 pr-4 py-2 text-sm text-[var(--text)] placeholder:text-[var(--muted)]/70 focus:border-[var(--accent)] focus:outline-none"
+              className="min-h-11 w-full rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] pl-10 pr-4 py-2 text-sm text-[var(--text)] placeholder:text-[var(--muted)]/70 focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
@@ -581,7 +581,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => setUrgencyFilter(level)}
                 className={cn(
-                  "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                  "min-h-11 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                   urgencyFilter === level
                     ? "border-[var(--accent)] bg-[var(--tint)] text-[var(--accent)]"
                     : "border-[var(--rule-strong)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]",
@@ -714,7 +714,7 @@ export default function DashboardPage() {
                             state: { prefill: item.complaint_text },
                           })
                         }
-                        className="inline-flex items-center gap-1 text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+                        className="inline-flex min-h-11 items-center gap-2 text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Re-analyze</span>
@@ -728,7 +728,7 @@ export default function DashboardPage() {
                             onClick={() =>
                               handleDeleteComplaint(item.complaint_ref)
                             }
-                            className="font-semibold text-[var(--accent)] underline underline-offset-4 cursor-pointer"
+                            className="inline-flex min-h-11 items-center font-semibold text-[var(--accent)] underline underline-offset-4 cursor-pointer"
                           >
                             {deletingRef === item.complaint_ref
                               ? "Deleting..."
@@ -737,7 +737,7 @@ export default function DashboardPage() {
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteRef(null)}
-                            className="text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+                            className="inline-flex min-h-11 items-center text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -748,7 +748,7 @@ export default function DashboardPage() {
                           onClick={() =>
                             setConfirmDeleteRef(item.complaint_ref)
                           }
-                          className="inline-flex items-center gap-1 text-[var(--muted)] hover:text-[var(--accent)] cursor-pointer"
+                          className="inline-flex min-h-11 items-center gap-2 text-[var(--muted)] hover:text-[var(--accent)] cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Delete</span>
@@ -758,7 +758,7 @@ export default function DashboardPage() {
                       <button
                         type="button"
                         onClick={() => openComplaintResult(item)}
-                        className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer"
+                        className="inline-flex min-h-11 items-center gap-2 font-medium text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer"
                       >
                         <span>View result &amp; feedback</span>
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

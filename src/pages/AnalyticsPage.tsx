@@ -149,7 +149,7 @@ function InteractiveDonutChart({
                       setActiveIdx((prev) => (prev === idx ? null : idx))
                     }
                     className={cn(
-                      "flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left transition-colors cursor-pointer",
+                      "flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left transition-colors cursor-pointer",
                       isActive
                         ? "bg-[var(--tint)]/45 text-[var(--text)]"
                         : "hover:bg-[var(--bg)] text-[var(--text)]",
@@ -250,7 +250,7 @@ export default function AnalyticsPage() {
           <div className="flex items-center gap-3 sm:gap-4">
             <Link
               to="/"
-              className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--text)]"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--text)]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Home</span>
@@ -265,15 +265,15 @@ export default function AnalyticsPage() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Open GitHub repository"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
             >
               <GitHubIcon className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">GitHub</span>
             </a>
-            <ThemeToggleButton2 className="size-9 p-1.5 shrink-0" />
+            <ThemeToggleButton2 className="size-11 p-2 shrink-0" />
             <PrimaryButton
               onClick={() => navigate("/file")}
-              className="px-3.5 sm:px-4 py-2 min-h-[40px] text-xs sm:text-sm"
+              className="px-3.5 sm:px-4 py-2 min-h-11 text-xs sm:text-sm"
             >
               File a complaint
             </PrimaryButton>
@@ -378,7 +378,7 @@ export default function AnalyticsPage() {
                   type="button"
                   onClick={() => setStageTab(tabId)}
                   className={cn(
-                    "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                    "min-h-11 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                     stageTab === tabId
                       ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                       : "border-[var(--rule-strong)] bg-[var(--bg)] text-[var(--text)] hover:border-[var(--accent)]",
@@ -393,7 +393,7 @@ export default function AnalyticsPage() {
                 onClick={() => setAutoRotate((r) => !r)}
                 disabled={!show3DStage}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors cursor-pointer disabled:opacity-40",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors cursor-pointer disabled:opacity-40",
                   autoRotate && show3DStage && "border-[var(--accent)] text-[var(--accent)]",
                 )}
               >
@@ -406,7 +406,7 @@ export default function AnalyticsPage() {
                 onClick={() =>
                   setViewMode((v) => (v === "3d" ? "table" : "3d"))
                 }
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
               >
                 {show3DStage ? (
                   <>
@@ -537,7 +537,7 @@ export default function AnalyticsPage() {
                   type="button"
                   onClick={() => setCorpusMode(modeKey)}
                   className={cn(
-                    "rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+                    "min-h-11 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
                     corpusMode === modeKey
                       ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                       : "border-[var(--rule-strong)] text-[var(--text)] hover:border-[var(--accent)]",
@@ -658,7 +658,7 @@ export default function AnalyticsPage() {
                     type="button"
                     onClick={() => setUrgencyMetricMode(modeKey)}
                     className={cn(
-                      "rounded-full border px-2.5 py-0.5 text-[11px] font-medium cursor-pointer transition-colors",
+                      "min-h-11 rounded-full border px-2.5 py-0.5 text-[11px] font-medium cursor-pointer transition-colors",
                       urgencyMetricMode === modeKey
                         ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                         : "border-[var(--rule-strong)] text-[var(--muted)] hover:text-[var(--text)]",

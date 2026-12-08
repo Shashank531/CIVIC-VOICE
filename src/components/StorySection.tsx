@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/scrollSetup";
-import { sceneState } from "@/components/three/sceneStore";
+import { sceneState, setCanvasActive } from "@/components/three/sceneStore";
 import { cn } from "@/lib/utils";
 import { DEPARTMENT_COUNT } from "@/data/departments";
 
@@ -209,7 +209,7 @@ function StaticFallbackStory({
                   onJumpTo("#answer-slip");
                 }
               }}
-              className="inline-flex min-h-[40px] items-center text-sm font-medium text-[var(--muted)] underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--muted)] underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] rounded-sm"
             >
               Skip the story
             </a>
@@ -228,7 +228,7 @@ function StaticFallbackStory({
                     onClick={() => setActiveChapter(idx)}
                     aria-current={isActive ? "step" : undefined}
                     className={cn(
-                      "group flex items-center gap-3 py-1.5 pr-3 text-xs font-medium tracking-[0.08em] transition-colors",
+                      "group flex min-h-11 items-center gap-3 py-1.5 pr-3 text-xs font-medium tracking-[0.08em] transition-colors",
                       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-sm",
                       isActive ? "text-[var(--accent)]" : "text-[var(--muted)] hover:text-[var(--text)]",
                     )}
@@ -285,8 +285,8 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const pinnedRef = useRef<HTMLDivElement>(null);
   const labelRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const storyProgressRef = useRef<HTMLDivElement>(null);
   const [activeChapter, setActiveChapter] = useState(0);
-  const [storyRatio, setStoryRatio] = useState(0);
 
   useGSAP(
     () => {
@@ -301,7 +301,9 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
         onUpdate: (self) => {
           const p = self.progress;
           sceneState.storyProgress = p;
-          setStoryRatio(p);
+          if (storyProgressRef.current) {
+            storyProgressRef.current.style.width = `${Math.round(p * 100)}%`;
+          }
 
           const next = p < 0.28 ? 0 : p < 0.52 ? 1 : p < 0.72 ? 2 : 3;
           setActiveChapter((prev) => (prev !== next ? next : prev));
@@ -328,10 +330,10 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
         start: "top bottom",
         end: "bottom 75%",
         onLeave: () => {
-          sceneState.canvasActive = false;
+          setCanvasActive(false);
         },
         onEnterBack: () => {
-          sceneState.canvasActive = true;
+          setCanvasActive(true);
         },
       });
     },
@@ -343,7 +345,7 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
     const onScroll = () => {
       if (!sectionRef.current) return;
       const rect = sectionRef.current.getBoundingClientRect();
-      sceneState.canvasActive = rect.bottom > window.innerHeight * 0.76;
+      setCanvasActive(rect.bottom > window.innerHeight * 0.76);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
@@ -353,9 +355,15 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
   useEffect(() => {
     if (!enable3D) return;
     let rafId = 0;
+    let isVisible = false;
     const smoothPos = Array.from({ length: 4 }, () => ({ x: 0, y: 0, init: false }));
 
     const updateLabels = () => {
+      if (!isVisible) {
+        rafId = 0;
+        return;
+      }
+
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       for (let i = 0; i < 4; i++) {
@@ -389,8 +397,22 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
       }
       rafId = requestAnimationFrame(updateLabels);
     };
-    rafId = requestAnimationFrame(updateLabels);
-    return () => cancelAnimationFrame(rafId);
+
+    const observer = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting;
+      if (isVisible && !rafId) {
+        rafId = requestAnimationFrame(updateLabels);
+      } else if (!isVisible && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    });
+    if (sectionRef.current) observer.observe(sectionRef.current);
+
+    return () => {
+      observer.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [enable3D]);
 
   if (!enable3D) {
@@ -469,7 +491,7 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
                   onClick={() => jumpToChapter(ch.targetProgress)}
                   aria-label={`Chapter ${ch.numeral}: ${ch.title}`}
                   aria-current={isActive ? "step" : undefined}
-                  className="group flex items-center gap-2.5 py-1 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-sm"
+                  className="group flex min-h-11 min-w-11 items-center gap-2.5 py-1 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-sm"
                 >
                   <span
                     className={cn(
@@ -511,10 +533,10 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
                     onClick={() => jumpToChapter(ch.targetProgress)}
                     aria-label={`Chapter ${ch.numeral}: ${ch.title}`}
                     className={cn(
-                      "h-1.5 rounded-full transition-all duration-300",
+                      "flex h-11 w-11 items-center justify-center rounded-full transition-all duration-300 before:block before:h-1.5 before:rounded-full before:content-[''] before:transition-all",
                       activeChapter === idx
-                        ? "w-8 bg-[var(--accent)]"
-                        : "w-4 bg-[var(--rule-strong)]",
+                        ? "before:w-8 before:bg-[var(--accent)]"
+                        : "before:w-4 before:bg-[var(--rule-strong)]",
                     )}
                   />
                 ))}
@@ -527,7 +549,7 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
                     onJumpTo("#answer-slip");
                   }
                 }}
-                className="text-xs font-medium text-[var(--muted)] underline underline-offset-4"
+                className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--muted)] underline underline-offset-4"
               >
                 Skip the story
               </a>
@@ -570,8 +592,9 @@ export function StorySection({ enable3D, onJumpTo }: StorySectionProps) {
             <div className="mt-5 hidden md:flex items-center justify-between gap-4 border-t border-[var(--rule)] pt-4">
               <div className="h-px flex-1 bg-[var(--rule)] overflow-hidden">
                 <div
+                  ref={storyProgressRef}
                   className="h-full bg-[var(--accent)] transition-[width] duration-150 ease-out"
-                  style={{ width: `${Math.round(storyRatio * 100)}%` }}
+                  style={{ width: "0%" }}
                 />
               </div>
 

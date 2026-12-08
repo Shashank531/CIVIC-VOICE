@@ -136,17 +136,17 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
             rel="noopener noreferrer"
             aria-label="Open GitHub repository"
             title="View source on GitHub"
-            className="hidden sm:inline-flex size-9 items-center justify-center rounded-full border border-[var(--rule-strong)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] shrink-0"
+            className="hidden sm:inline-flex size-11 items-center justify-center rounded-full border border-[var(--rule-strong)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] shrink-0"
           >
             <GitHubIcon className="h-4 w-4" />
           </a>
 
-          <ThemeToggleButton2 className="size-9 p-1.5 shrink-0" />
+          <ThemeToggleButton2 className="size-11 p-2 shrink-0" />
 
           {user ? (
             <Link
               to="/dashboard"
-              className="hidden md:inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              className="hidden md:inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
             >
               <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{user.user_code}</span>
@@ -154,7 +154,7 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
           ) : (
             <Link
               to="/sign-in"
-              className="hidden md:inline-flex min-h-[40px] items-center whitespace-nowrap px-3 text-sm font-medium text-[var(--text)] transition-colors hover:text-[var(--accent)] rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="hidden md:inline-flex min-h-11 items-center whitespace-nowrap px-3 text-sm font-medium text-[var(--text)] transition-colors hover:text-[var(--accent)] rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               Sign in
             </Link>
@@ -162,7 +162,7 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
 
           <PrimaryButton
             onClick={() => navigate("/file")}
-            className="hidden sm:inline-flex px-4 lg:px-5 py-2 min-h-[40px] text-sm"
+            className="hidden sm:inline-flex px-4 lg:px-5 py-2 min-h-11 text-sm"
           >
             File a complaint
           </PrimaryButton>
@@ -173,7 +173,7 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
             aria-controls="mobile-nav-panel"
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="inline-flex md:hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--rule-strong)] text-[var(--text)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            className="inline-flex md:hidden h-11 w-11 items-center justify-center rounded-full border border-[var(--rule-strong)] text-[var(--text)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
             {menuOpen ? (
               <X className="h-4 w-4" aria-hidden="true" />
@@ -193,7 +193,7 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
             <a
               href="#how-it-works"
               onClick={() => setMenuOpen(false)}
-              className="py-1.5 text-[var(--text)]"
+              className="inline-flex min-h-11 items-center text-[var(--text)]"
             >
               How it works
             </a>
@@ -201,7 +201,7 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
               to="/departments"
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
-                cn("py-1.5", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
+                cn("inline-flex min-h-11 items-center", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
               }
             >
               Departments
@@ -210,7 +210,7 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
               to="/analytics"
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
-                cn("py-1.5", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
+                cn("inline-flex min-h-11 items-center", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
               }
             >
               Model Analytics
@@ -219,7 +219,7 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
               to="/about"
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
-                cn("py-1.5", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
+                cn("inline-flex min-h-11 items-center", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
               }
             >
               About
@@ -229,7 +229,7 @@ export function Header({ onOpenComingSoon: _onOpenComingSoon }: HeaderProps) {
                 to="/dashboard"
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
-                  cn("py-1.5", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
+                  cn("inline-flex min-h-11 items-center", isActive ? "text-[var(--accent)]" : "text-[var(--text)]")
                 }
               >
                 Dashboard ({user.user_code})

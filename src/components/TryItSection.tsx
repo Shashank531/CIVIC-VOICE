@@ -343,7 +343,7 @@ export function TryItSection({
                         type="button"
                         onClick={() => handleChipClick(chip)}
                         className={cn(
-                          "min-h-[40px] rounded-full border px-4 py-2 text-sm transition-all duration-150 cursor-pointer active:scale-[0.97]",
+                          "min-h-11 rounded-full border px-4 py-2 text-sm transition-all duration-150 cursor-pointer active:scale-[0.97]",
                           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
                           isSelected
                             ? "border-[var(--accent)] bg-[var(--tint)] text-[var(--text)] font-medium"
