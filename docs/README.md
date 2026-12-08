@@ -11,7 +11,7 @@ An end-to-end NLP & Machine Learning web application where citizens submit griev
 - **ML & NLP:** Python 3.11, NLTK, SpaCy (`en_core_web_sm`), Scikit-learn (`RandomForestClassifier`, `LogisticRegression`, `RFE`), TextBlob, Pandas, NumPy
 - **Backend & Storage:** FastAPI, Uvicorn, SQLite (`data/civic_voice.db`) + auto-synced CSV exports
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Three.js / R3F, GSAP, Lenis, Framer Motion
-- **Live Hosting:** Vercel (`https://civic-voice-eta.vercel.app`) + Cloudflare Tunnel
+- **Self-hosting:** Docker Compose serves the frontend and API together; SQLite data persists in a named volume.
 
 ## Folder Structure
 ```text

@@ -1,6 +1,6 @@
 # Civic Complaint Intelligence System — Phase Tracker
 # HOW TO USE: After completing each step, mark it [x] and save this file.
-# Live Deployment: https://civic-voice-eta.vercel.app (Frontend) + FastAPI + Cloudflare Tunnel
+# Self-hosted deployment: Docker Compose frontend + FastAPI + persistent SQLite volume
 
 ---
 
@@ -20,7 +20,7 @@ Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
 │   ├── components/                  ← Hero, Story, AnswerSlip, TryIt, Departments, Audio, Three.js
 │   ├── context/                     ← AuthContext (Citizen Code), ThemeContext
 │   ├── pages/                       ← SignIn, FileComplaint, Results, Dashboard, Departments, About
-│   ├── lib/api.ts                   ← Reads VITE_API_URL (fallback: http://localhost:8000)
+│   ├── lib/api.ts                   ← Uses same-origin /api by default
 │   └── data/departments.ts
 ├── api/                             ← FastAPI backend & SQLite database layer
 │   ├── main.py                      ← Endpoints + urgency keyword override + model loading
@@ -46,8 +46,8 @@ Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
 │   ├── test_pipeline.py             ← 149-complaint 7-category end-to-end test suite
 │   └── test_results.txt
 ├── docs/                            ← Complete technical & viva documentation
-├── Dockerfile / .dockerignore       ← Docker container build spec
-├── vercel.json / .vercelignore      ← Static Vite frontend deploy config for Vercel
+├── Dockerfile / Dockerfile.web      ← Backend and frontend container build specs
+├── compose.yaml / nginx.conf        ← Self-hosted frontend/API routing and persistent data
 └── requirements.txt
 ```
 
@@ -170,16 +170,13 @@ Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
 
 ---
 
-## 🚀 Phase 9 — Deployment
-- [x] Reduced model footprints for cloud compatibility (`department_classifier.pkl` **11.96 MB**, `urgency_classifier.pkl` **0.51 MB**) + lazy-loaded SpaCy
-- [x] Configured `vercel.json` (`@vercel/static-build`) and `.vercelignore` (anchored root folders) so Vercel builds only Vite static `dist/`
-- [x] Wired `src/lib/api.ts` to `VITE_API_URL` (with `http://localhost:8000` fallback)
-- [x] Deployed FastAPI backend locally + exposed over HTTPS via **Cloudflare Tunnel (`cloudflared`)** (`97` departments, zero model compromises vs Render 512 MB limit / HF PRO CPU paywall)
-- [x] Deployed React frontend on **Vercel** (`https://civic-voice-eta.vercel.app`)
-- [x] Tested full live website end-to-end on Desktop (`/` → `/sign-in` → `/file` → `/results` → `/dashboard` → delete cleanup, 0 console errors)
-- [x] Tested live website on Mobile viewport (`390×844` touch emulation across `/`, `/file`, `/departments`, `/dashboard`)
+## 🚀 Phase 9 — Self-Hosted Deployment
+- [x] Kept compact model artifacts (`department_classifier.pkl` **11.96 MB**, `urgency_classifier.pkl` **0.51 MB**) and lazy-loaded SpaCy
+- [x] Added Docker Compose services for the React frontend and FastAPI backend, with SQLite persisted in a named volume
+- [x] Routed frontend API calls through same-origin `/api` using Nginx in the self-hosted setup and Vite during local development
+- [ ] Build and run the Compose stack on a machine with Docker installed
 
-**Status:** ✅ Complete
+**Status:** Configuration complete; container startup verification pending.
 
 ---
 
@@ -204,5 +201,5 @@ Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
 - Phase 7 — Frontend Pages & UX: ✅ Complete
 - Universality Phase (97 Departments): ✅ Complete
 - Phase 8 — Testing & Fixes: ✅ Complete
-- Phase 9 — Deployment (Vercel + Cloudflare Tunnel): ✅ Complete
+- Phase 9 — Self-Hosted Deployment: Configuration complete; runtime verification pending
 - Phase 10 — Documentation & Viva Prep: ✅ Complete

@@ -1,9 +1,9 @@
 # API Documentation
 
 ## Base URLs
-- **Local Development:** `http://127.0.0.1:8000` (or `http://localhost:8000`)
-- **Live Frontend:** `https://civic-voice-eta.vercel.app` (configured via `VITE_API_URL` pointing to Cloudflare Tunnel)
-- **Interactive Docs:** `/docs` (Swagger UI) & `/redoc`
+- **Direct local API:** `http://127.0.0.1:8000`
+- **Self-hosted app:** `http://localhost:8080` (API routes are under `/api`)
+- **Interactive Docs:** `http://127.0.0.1:8000/docs` locally or `http://localhost:8080/api/docs` when self-hosted; ReDoc is available at the corresponding `/redoc` path.
 
 ---
 

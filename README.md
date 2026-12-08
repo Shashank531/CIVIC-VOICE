@@ -1,6 +1,5 @@
 # Civic Voice — Civic Complaint Intelligence System
 
-**Live Web App:** **https://civic-voice-eta.vercel.app**  
 **GitHub Repository:** **https://github.com/Shashank531/CIVIC-VOICE**
 
 An end-to-end **Natural Language Processing (NLP) + Feature Engineering + Machine Learning** grievance intelligence platform covering **97 Indian Central Ministries & Departments** (`CPGRAMS` base dataset + 97-department expansion).
@@ -14,7 +13,7 @@ Citizens type a complaint in plain English or Hinglish and immediately receive:
 
 | Key Metric | Verified Value |
 | :--- | :--- |
-| **Live App** | [civic-voice-eta.vercel.app](https://civic-voice-eta.vercel.app) |
+| **Self-hosted App** | `http://localhost:8080` (after starting Docker Compose) |
 | **Departments Covered** | **97** Central Ministries & Departments |
 | **Cleaned Corpus (`cpgrams_clean.csv`)** | **31,500** rows (`16,455` unique complaints) |
 | **Department Classifier (`RF-40, compress=3`)** | **98.40%** (`n_test = 6,300` · `11.96 MB`) |
@@ -26,7 +25,7 @@ Citizens type a complaint in plain English or Hinglish and immediately receive:
 
 ---
 
-## Live Preview Screenshots
+## App Screenshots
 
 ### Landing Experience (Light & Dark + 3D Scroll Story)
 
@@ -89,7 +88,8 @@ Explore interactive Three.js 3D bar columns (`Model Accuracy`, `NLP Techniques`,
 
 ```mermaid
 flowchart LR
-    U["Citizen Browser (React 19 + Vite + Three.js on Vercel)"] -->|JSON over HTTPS via Cloudflare Tunnel| API["FastAPI Backend (api/main.py)"]
+    U["Citizen Browser"] -->|HTTP| WEB["Self-hosted Nginx + React/Vite frontend"]
+    WEB -->|/api requests| API["FastAPI Backend (api/main.py)"]
     API --> NLP["NLP Pipeline (nlp/preprocessing.py): NLTK + Lazy SpaCy NER/POS/Lemma"]
     NLP --> FE["Feature Engineering (features/feature_engineering.py): 5,000 TF-IDF + POS + NER + Urgency -> MinMaxScaler"]
     FE -->|RFE Top 500 Features| DEPT["Department RF (40 trees, 97 classes)"]
@@ -211,23 +211,44 @@ Separating unique `GRV` and `SYN` texts **before** train-only balancing (`Random
 
 ---
 
-## Quick Start & Documentation
+## Quick Start: Self-Host with Docker
 
-1. **Backend (`http://127.0.0.1:8000`):**
-   ```bash
-   pip install -r requirements.txt
-   python -m spacy download en_core_web_sm
-   python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
-   ```
-2. **Frontend (`http://localhost:5173`):**
-   ```bash
-   npm install
-   npm run dev
-   ```
-3. **Cloudflare Tunnel (for `https://civic-voice-eta.vercel.app`):**
-   ```powershell
-   cloudflared tunnel --protocol http2 --url http://127.0.0.1:8000
-   ```
+Install Docker Desktop (Windows/macOS) or Docker Engine with the Compose plugin (Linux), then run from the project root:
+
+```bash
+docker compose up --build -d
+```
+
+Open **http://localhost:8080**. The frontend and API are served together; the API is not exposed as a separate host port. Complaint and account data persist in the `civic_voice_data` Docker volume. To stop the app without deleting its data:
+
+```bash
+docker compose down
+```
+
+To follow application logs:
+
+```bash
+docker compose logs -f
+```
+
+The app runs only while this computer and Docker are running. Other devices on the same network can use `http://<host-LAN-IP>:8080`; do not expose it directly to the public internet without adding appropriate hosting, TLS, and security controls.
+
+### Local Development
+
+Start the API in one terminal:
+
+```bash
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+In another terminal, start the Vite frontend:
+
+```bash
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**. Vite forwards `/api` requests to the local FastAPI server.
 
 See full project docs in [`docs/`](docs/README.md):
 - [docs/PHASE_TRACKER.md](docs/PHASE_TRACKER.md) · [docs/VIVA_PREP.md](docs/VIVA_PREP.md) · [docs/SETUP.md](docs/SETUP.md) · [docs/API_DOCS.md](docs/API_DOCS.md) · [docs/MODEL_DETAILS.md](docs/MODEL_DETAILS.md) · [docs/FEATURE_ENGINEERING.md](docs/FEATURE_ENGINEERING.md) · [docs/DATASET.md](docs/DATASET.md) · [docs/NLP_PIPELINE.md](docs/NLP_PIPELINE.md)

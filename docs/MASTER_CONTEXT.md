@@ -3,7 +3,7 @@
 ---
 
 ## Project Summary
-**Civic Voice** (`https://civic-voice-eta.vercel.app`) is a full-stack Feature Engineering + NLP civic grievance intelligence web platform covering **97** Indian Central Ministries & Departments (`CPGRAMS` base corpus + `97`-department synthetic expansion).
+**Civic Voice** is a self-hosted full-stack Feature Engineering + NLP civic grievance intelligence web platform covering **97** Indian Central Ministries & Departments (`CPGRAMS` base corpus + `97`-department synthetic expansion).
 
 ## Core Outputs per Complaint
 1. **Department (`97` classes):** Predicted by `RandomForestClassifier` (`n_estimators=40`, `compress=3`, `11.96 MB`, `98.40%` 80/20 accuracy) over `500` RFE-selected Combined features.
@@ -22,7 +22,7 @@
 | Database | SQLite (`data/civic_voice.db` via `data/schema.sql`) + live CSV sync (`users.csv`, `user_complaints.csv`, `feedback.csv`) |
 | NLP | NLTK (`word_tokenize`, `stopwords`, `PorterStemmer`, `ngrams`) + lazy-cached SpaCy (`en_core_web_sm` via `_get_nlp()`) |
 | ML / FE | Scikit-learn (`CountVectorizer`, `TfidfVectorizer`, `MinMaxScaler`, `RFE`, `RandomForestClassifier`, `LogisticRegression`), TextBlob |
-| Deployment | Vercel (`https://civic-voice-eta.vercel.app`, `vercel.json` + `.vercelignore`) + Cloudflare Tunnel (`cloudflared`) |
+| Deployment | Docker Compose (`compose.yaml`): Nginx-served React frontend + FastAPI API, with SQLite persisted in a Docker volume |
 
 ---
 
@@ -48,5 +48,6 @@
 ---
 
 ## Phase Completion Status
-- **Phases 0–9:** ✅ **Complete** (Data, NLP, FE, Models, Policy Summarizer, FastAPI+SQLite API, Frontend+3D+Auth+Dashboard, 97-Department Expansion, Testing + Urgency/Leak/Urban-Rural Fixes, Production Deployment on Vercel + Cloudflare Tunnel)
+- **Phases 0–8:** ✅ **Complete** (Data, NLP, FE, Models, Policy Summarizer, FastAPI+SQLite API, Frontend+3D+Auth+Dashboard, 97-Department Expansion, Testing + Urgency/Leak/Urban-Rural Fixes)
+- **Phase 9:** Self-hosted Docker Compose setup (frontend + API + persistent SQLite volume; Docker runtime verification remains to be done on a Docker-enabled machine)
 - **Phase 10:** 🔄 Documentation synced in `docs/` (`PHASE_TRACKER.md`, `MODEL_DETAILS.md`, `FEATURE_ENGINEERING.md`, `API_DOCS.md`, `DATASET.md`, `NLP_PIPELINE.md`, `PROJECT_OVERVIEW.md`, `SETUP.md`, `README.md`)

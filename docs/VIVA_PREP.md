@@ -1,6 +1,6 @@
 # Viva Preparation & Live Demo Cheat Sheet
 
-## 1. Ready-to-Demo Complaints (Live on `https://civic-voice-eta.vercel.app/file`)
+## 1. Ready-to-Demo Complaints (Open `/file` on the self-hosted app)
 
 | # | Scenario | Paste-Ready Complaint | Expected Highlights |
 |---|----------|----------------------|---------------------|
@@ -47,9 +47,9 @@
 - TF-IDF sentence scoring over a single static policy paragraph returned **Jal Jeevan Mission** (rural) even for municipal city water complaints.
 - `detect_context()` in `nlp/policy_summarizer.py` uses word-boundary regex (`\b...\b`, preventing `"gram"` inside `"CPGRAMS"` from false-matching) to switch `Ministry of Jal Shakti` urban complaints to **AMRUT 2.0** (`15-30 days`) while keeping **Jal Jeevan Mission** for rural villages.
 
-### Q7. Why use Vercel + Cloudflare Tunnel instead of Render Free?
-- Profiling showed Python libs (`173.8 MB`) + compressed `department_classifier.pkl` expanding in RAM (`+209.8 MB`) + SpaCy (`+77.4 MB`) reaches **`461.9 MB`** (`> 512 MB` Render Free limit at peak unpickling).
-- Running the compressed `11.96 MB` + `0.51 MB` models with lazy-loaded SpaCy locally behind `cloudflared` + serving Vite static `dist/` on Vercel keeps `0` OOMs and `100%` model fidelity at `$0` cost.
+### Q7. Why is the app self-hosted?
+- The Python libraries, model loading, and SpaCy require about **`461.9 MB`** of runtime memory, which makes small free hosting tiers unreliable for this workload.
+- Docker Compose runs the frontend and API together on a machine with sufficient memory, keeps the database in a persistent volume, and avoids a rotating tunnel or third-party deployment dependency. The host must stay powered on for the app to be available.
 
 ### Q8. How is user data stored and isolated?
 - Browser stores only `user_code` in `localStorage`.

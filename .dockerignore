@@ -6,8 +6,6 @@ scratch
 notebooks
 docs
 tests
-src
-public
 venv
 __pycache__
 *.pyc

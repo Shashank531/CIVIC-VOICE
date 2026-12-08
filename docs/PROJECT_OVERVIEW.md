@@ -29,5 +29,6 @@ Citizens filing complaints or tracking their grievances without technical knowle
 6. **Storage (`api/database.py`):** Saves complaints and feedback to SQLite (`data/civic_voice.db`) and keeps `users.csv`, `user_complaints.csv`, and `feedback.csv` automatically in sync.
 
 ## Tech Stack
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, React Router, Three.js / React Three Fiber, GSAP, Lenis, Framer Motion — deployed on **Vercel** (`https://civic-voice-eta.vercel.app`)
-- **Backend:** FastAPI, Uvicorn, SQLite, NLTK, SpaCy (`en_core_web_sm`), Scikit-learn, TextBlob — served over HTTPS via **Cloudflare Tunnel (`cloudflared`)**
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, React Router, Three.js / React Three Fiber, GSAP, Lenis, Framer Motion — served by Nginx in the self-hosted Compose setup
+- **Backend:** FastAPI, Uvicorn, SQLite, NLTK, SpaCy (`en_core_web_sm`), Scikit-learn, TextBlob — available through the frontend's `/api` reverse-proxy route
+- **Self-hosting:** Run `docker compose up --build -d` and open `http://localhost:8080`; the SQLite data is persisted in a named Docker volume.
