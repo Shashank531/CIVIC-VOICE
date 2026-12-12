@@ -290,6 +290,30 @@ Resolution, vectorizer, scaler, and selector saves also do not request
 compression. Compression changes storage size and load work, not the model's
 learned accuracy.
 
+### Verify the Department model's input size
+
+The saved artifacts in the current workspace were checked directly:
+
+| Check | Result |
+|---|---:|
+| TF-IDF vocabulary size | 5,000 |
+| RFE input width (`len(rfe_selector.support_)`) | 5,014 |
+| RFE output width (`rfe_selector.n_features_`) | 500 |
+| Department classifier input (`n_features_in_`) | 5,000 |
+
+Because the Department classifier expects 5,000 columns, matching the TF-IDF
+vectorizer and not RFE's 500-column output, this confirms the current saved
+Department artifact is trained for full TF-IDF input. The RFE selector expects
+the different 5,014-column combined matrix and is not the Department
+classifier's serving input.
+
+The check also raised scikit-learn's `InconsistentVersionWarning`: the saved
+objects record scikit-learn 1.9.1, while the current Python environment is
+scikit-learn 1.9.0. They loaded and exposed the expected dimensions, but the
+warning means cross-version loading is not guaranteed to preserve behavior.
+For reproducible training and serving, align the scikit-learn version with the
+one used to create the artifacts, then run prediction checks after loading.
+
 The backend calls `joblib.load()` on the saved classifiers and required feature
 objects when it starts. In particular, it can load the Urgency artifact even
 though that file was written with Python's `pickle.dump`. A complaint then uses
