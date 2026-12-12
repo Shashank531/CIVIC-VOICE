@@ -2,29 +2,30 @@
 CIVIC VOICE — MODEL TRAINING SUMMARY
 ==========================================================================
 Dataset: cpgrams_clean.csv | Total rows: 31500 | Train: 25200 | Test: 6300
+Department results use the current 480-example no-leak split. Feature-set comparisons and urgency/resolution metrics are from the prior full-pipeline run; those models were not changed by the targeted department retrain.
 
 1. TRAINED MODELS SUMMARY
 --------------------------------------------------------------------------
 Task                     | Algorithm                | Accuracy  | Weighted F1
 --------------------------------------------------------------------------
-Department Classifier    | RandomForestClassifier   | 0.9856    | 0.9856     
-Urgency Classifier       | RandomForestClassifier   | 0.9752    | 0.9752     
-Resolution Classifier    | LogisticRegression       | 0.4811    | 0.4666     
+Department Classifier    | TF-IDF LogisticRegression | 0.9907    | 0.9905
+Urgency Classifier       | RandomForestClassifier   | 0.8224    | 0.7819
+Resolution Classifier    | LogisticRegression       | 0.4806    | 0.4726
 
 2. FEATURE SET COMPARISON (Department Classification / LogisticRegression)
 --------------------------------------------------------------------------
 Feature Set                          | Shape            | Accuracy 
 --------------------------------------------------------------------------
-Set 1: Bag of Words                  | (25200, 5000)    | 0.9965   
-Set 2: TF-IDF                        | (25200, 5000)    | 0.9875   
-Set 3: Combined + RFE (500)          | (25200, 500)     | 0.8605   
+Set 1: Bag of Words                  | (25200, 5000)    | 0.9978
+Set 2: TF-IDF                        | (25200, 5000)    | 0.9870
+Set 3: Combined + RFE (500)          | (25200, 500)     | 0.8557
 
 3. STEMMING VS LEMMATIZATION (RandomForestClassifier on Combined + RFE)
 --------------------------------------------------------------------------
 Normalization Method                 | Accuracy 
 --------------------------------------------------------------------------
-Stemming (PorterStemmer)             | 0.9849   
-Lemmatization (SpaCy)                | 0.9856   
+Stemming (PorterStemmer)             | 0.9817
+Lemmatization (SpaCy)                | 0.9798
 --------------------------------------------------------------------------
-Better performing method: Lemmatization (Delta = 0.0006)
+Better performing method: Stemming (Delta = 0.0019)
 ==========================================================================

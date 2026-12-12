@@ -10,7 +10,7 @@ For the self-hosted Docker setup:
 
 For local development:
 - Python 3.11+
-- Node.js 18+ and npm
+- Node.js 20.19+ (or 22.12+) and npm
 - Git
 
 ## Self-Host with Docker Compose
@@ -49,6 +49,26 @@ Docker Compose runs on the host computer or server, not directly on the phone. K
 
 ## Local Development
 
+The backend entry point is `api/main.py` inside the cloned repository. Run both the backend and frontend commands from the repository root (`CIVIC-VOICE`), not from inside `api/`. The backend loads its models and data from sibling folders in that root.
+
+The local development layout is:
+
+```text
+CIVIC-VOICE\
+├── api\main.py        # FastAPI backend
+├── models\            # Trained model files loaded by the backend
+├── data\              # Dataset and local SQLite database
+├── src\               # React frontend
+└── package.json
+```
+
+In PowerShell, clone the repository and move into its root:
+
+```powershell
+git clone https://github.com/Shashank531/CIVIC-VOICE.git
+cd CIVIC-VOICE
+```
+
 Install Python dependencies and language data:
 
 ```powershell
@@ -59,25 +79,30 @@ python -m spacy download en_core_web_sm
 python -m nltk.downloader punkt stopwords wordnet averaged_perceptron_tagger punkt_tab
 ```
 
-Install the frontend dependencies:
+Install the frontend dependencies from the same repository root:
 
 ```powershell
 npm install
 ```
 
-Start the backend from the repository root in one terminal:
+Start the backend in the first terminal. The command runs `api.main:app` from the repository root and serves the API on port `8000`:
 
 ```powershell
 python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Start the frontend from the repository root in a second terminal:
+Leave that terminal running. Open a second terminal, change to the same repository root, and start the frontend:
 
 ```powershell
+cd CIVIC-VOICE
 npm run dev
 ```
 
-Open `http://localhost:5173` on the host; Vite proxies `/api` requests to FastAPI on the host's port `8000`.
+Open `http://localhost:5173` on the host. Vite proxies frontend `/api` requests to the FastAPI backend at `http://127.0.0.1:8000`. To check the backend directly, open `http://127.0.0.1:8000/health`; interactive API documentation is at `http://127.0.0.1:8000/docs`.
+
+### Stop Local Development
+
+Press `Ctrl+C` in each terminal running the frontend and backend. This stops both local development servers; your project files and data remain in place.
 
 For a mobile development preview, stop Vite and restart it with `npm run dev -- --host 0.0.0.0`. Then open `http://<host-LAN-IP>:5173` on a phone connected to the same Wi-Fi. This exposes the development server to the local network while it is running.
 

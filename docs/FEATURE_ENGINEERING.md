@@ -22,7 +22,7 @@ Transform preprocessed text and linguistic metadata into numerical matrices for 
 3. **Component C — NER Flags (`get_ner_features`, 4 features):** `has_location`, `has_person`, `has_org`, `has_date`
 4. **Component D — Urgency Signals (`get_urgency_features`, 5 features):** `numeric_count`, `sentence_count`, `avg_sentence_length`, `punctuation_density`, `sentiment_score` (TextBlob)
 5. **Scaling:** `MinMaxScaler` fit on numeric features B–D
-6. **Feature Selection (`RFE`):** `LogisticRegression`-guided RFE reduces combined matrix to the **top 500** features for department classification (`(25200, 500)`).
+6. **Feature Selection (`RFE`):** `LogisticRegression`-guided RFE reduces the combined matrix to the **top 500** features for comparison experiments (`(25200, 500)`). Production department routing uses the full TF-IDF matrix, preserving useful vocabulary such as local civic terms.
 7. **Batch Optimization (`_prewarm_cache`):** Uses `nlp.pipe(..., batch_size=256)` for large corpora during training/evaluation.
 
 ---
@@ -31,6 +31,6 @@ Transform preprocessed text and linguistic metadata into numerical matrices for 
 
 | Feature Set | Train Shape | Department Accuracy (`LogisticRegression`) | Department Accuracy (`RandomForestClassifier`, 40 trees) | Notes |
 |-------------|-------------|--------------------------------------------|----------------------------------------------------------|-------|
-| Set 1: Bag of Words | `(25200, 5000)` | `0.9965` | — | High-dimensional sparse word counts |
-| Set 2: TF-IDF | `(25200, 5000)` | `0.9875` | — | Sublinear TF-weighted unigrams + bigrams |
-| Set 3: Combined + RFE (`500`) | `(25200, 500)` | `0.8605` | **`0.9840`** *(was `0.9856` at 100 trees)* | Compact 500-feature pipeline + linguistic signals |
+| Set 1: Bag of Words | `(25200, 5000)` | `0.9978` | — | High-dimensional sparse word counts |
+| Set 2: TF-IDF | `(25200, 5000)` | `0.9870` | — | Production department input; sublinear TF-weighted unigrams + bigrams |
+| Set 3: Combined + RFE (`500`) | `(25200, 500)` | `0.8557` | **`0.9798`** *(40-tree comparison)* | Compact comparison pipeline + linguistic signals |

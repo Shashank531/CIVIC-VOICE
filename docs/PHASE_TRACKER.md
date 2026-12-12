@@ -165,7 +165,7 @@ Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
 ## 🧪 Phase 8 — Testing & Quality Fixes
 - [x] Created & ran `tests/test_pipeline.py` (149 test cases across 7 categories — 0 API crashes)
 - [x] **Fix 1:** Added `CRITICAL_URGENCY_KEYWORDS` & `HIGH_URGENCY_KEYWORDS` override layer in `api/main.py` (`3/3` critical emergencies hit `Critical 0.99`)
-- [x] **Fix 2:** Validated no-leak train/test split (`models/retrain_department.py`) and improved Category 1 natural-language routing from `45/97 (46.39%)` → **`55/97 (56.70%)`**
+- [x] **Fix 2:** Validated no-leak train/test split (`models/retrain_department.py`); the then-current Category 1 result was `55/97 (56.70%)`. The expanded 480-example local-civic retrain currently scores `78/97 (80.41%)`.
 - [x] **Fix 3:** Added urban/rural `detect_context()` (`AMRUT 2.0` vs `Jal Jeevan Mission`) and verified live (`Test A / B / C`)
 
 **Status:** ✅ Complete

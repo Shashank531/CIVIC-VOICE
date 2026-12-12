@@ -37,7 +37,7 @@
 ### Q4. How did you detect and fix data leakage in evaluation?
 - Initially, synthetic/augmented rows derived from the same base templates appeared in both train and test splits, inflating accuracy.
 - In `models/retrain_department.py`, we deduplicated unique `GRV` (real CPGRAMS) and `SYN` texts **before** splitting (`80/20`) and applied augmentation only inside the training split.
-- Honest unseen evaluation: **`0.9818`** on unseen natural-language `GRV` complaints (`n = 880`), **`0.9440`** on unseen unique synthetic (`n = 2,091`), and **`0.9552`** combined (`n = 2,971`), while live 97-class Category 1 probe improved from `45/97 (46.39%)` to **`55/97 (56.70%)`**.
+- Current clean no-leak evaluation (`models/retrain_department.py`): **`0.9925`** on unseen natural-language `GRV` complaints (`n = 798`), **`0.9900`** on unseen unique synthetic (`n = 2,091`), and **`0.9907`** combined (`n = 2,889`). The separate live 97-class probe scores **`78/97 (80.41%)`**; 480 local-civic examples improve routing on municipal issue probes without a hardcoded department override.
 
 ### Q5. Why add a keyword override layer before the Urgency ML classifier?
 - Training labels had class imbalance (`High: 20,998` vs `Low: 2,234` vs `Critical: 4,563`), so rare real emergencies phrased differently (`"gas leak"`, `"died"`, `"hospital refusing emergency"`) risked being under-classified.

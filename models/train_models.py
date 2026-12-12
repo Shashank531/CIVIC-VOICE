@@ -123,6 +123,12 @@ def train_all():
 
     lr_tfidf = LogisticRegression(max_iter=1000).fit(X_train_tfidf, y_dept_train)
     acc_tfidf = accuracy_score(y_dept_test, lr_tfidf.predict(X_test_tfidf))
+    f1_tfidf = f1_score(
+        y_dept_test,
+        lr_tfidf.predict(X_test_tfidf),
+        average="weighted",
+        zero_division=0,
+    )
 
     # =========================================================================
     # PART 3 — Department classifier (Combined + RFE)
@@ -163,8 +169,11 @@ def train_all():
             best_dept_name = algo_name
             best_dept_model = clf
 
-    joblib.dump(best_dept_model, models_dir / "department_classifier.pkl", compress=3)
-    print(f"Best department classifier saved: {best_dept_name} (Accuracy={best_dept_acc:.4f})")
+    joblib.dump(lr_tfidf, models_dir / "department_classifier.pkl", compress=3)
+    print(
+        "TF-IDF LogisticRegression saved as department classifier "
+        f"(Accuracy={acc_tfidf:.4f}, Weighted F1={f1_tfidf:.4f})"
+    )
 
     # =========================================================================
     # PART 4 — Urgency classifier (Combined feature matrix, no RFE)
@@ -263,7 +272,7 @@ def train_all():
         "-" * 74,
         f"{'Task':<24} | {'Algorithm':<24} | {'Accuracy':<9} | {'Weighted F1':<11}",
         "-" * 74,
-        f"{'Department Classifier':<24} | {best_dept_name:<24} | {best_dept_acc:<9.4f} | {best_dept_f1:<11.4f}",
+        f"{'Department Classifier':<24} | {'TF-IDF LogisticRegression':<24} | {acc_tfidf:<9.4f} | {f1_tfidf:<11.4f}",
         f"{'Urgency Classifier':<24} | {'RandomForestClassifier':<24} | {urg_acc:<9.4f} | {urg_f1:<11.4f}",
         f"{'Resolution Classifier':<24} | {'LogisticRegression':<24} | {res_acc:<9.4f} | {res_f1:<11.4f}",
         "",

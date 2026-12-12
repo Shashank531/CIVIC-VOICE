@@ -59,7 +59,6 @@ resolution_classifier = joblib.load(MODELS_DIR / "resolution_classifier.pkl")
 tfidf_vectorizer = joblib.load(MODELS_DIR / "tfidf_vectorizer.pkl")
 bow_vectorizer = joblib.load(MODELS_DIR / "bow_vectorizer.pkl")
 scaler = joblib.load(MODELS_DIR / "scaler.pkl")
-rfe_selector = joblib.load(MODELS_DIR / "rfe_selector.pkl")
 
 
 # PART 3 — Pydantic models
@@ -197,12 +196,12 @@ async def analyze_complaint(request: ComplaintRequest):
             scaler=scaler,
             clean_texts=[clean_text],
         )
-        reduced_matrix = rfe_selector.transform(combined_matrix)
+        department_matrix = tfidf_vectorizer.transform([clean_text])
 
         # Department prediction + confidence
-        dept_pred = str(department_classifier.predict(reduced_matrix)[0])
+        dept_pred = str(department_classifier.predict(department_matrix)[0])
         if hasattr(department_classifier, "predict_proba"):
-            dept_probs = department_classifier.predict_proba(reduced_matrix)[0]
+            dept_probs = department_classifier.predict_proba(department_matrix)[0]
             dept_conf = round(float(np.max(dept_probs)), 4)
         else:
             dept_conf = 1.0
@@ -234,7 +233,7 @@ async def analyze_complaint(request: ComplaintRequest):
             "numeric_mentions": raw_entities["numeric"],
         }
 
-        features_used = "TF-IDF (1-2 ngrams) + POS + NER + Urgency Signals -> RFE (500 features)"
+        features_used = "TF-IDF (1-2 ngrams) for department; combined features for urgency and resolution"
         saved_row = save_complaint_record(
             user_code=user_code,
             complaint_text=complaint_text,

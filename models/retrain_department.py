@@ -4,7 +4,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, f1_score
 from sklearn.model_selection import train_test_split
 
@@ -15,7 +15,6 @@ if str(ROOT_DIR) not in sys.path:
 from features.feature_engineering import (  # noqa: E402
     _cached_preprocess,
     _prewarm_cache,
-    build_combined,
 )
 
 
@@ -95,10 +94,9 @@ def retrain_department_clean():
     print(f"Training rows before balancing:               {len(raw_train)} rows")
     print(f"Training rows after train-only augmentation:  {len(train_balanced)} rows ({train_balanced['department'].nunique()} depts)")
 
-    # Load existing shared vectorizers/scaler/RFE untouched so urgency & resolution models stay 100% compatible
+    # Keep the department model on the full TF-IDF vocabulary so local civic terms
+    # are not discarded by RFE feature selection.
     tfidf_vec = joblib.load(models_dir / "tfidf_vectorizer.pkl")
-    scaler = joblib.load(models_dir / "scaler.pkl")
-    rfe_selector = joblib.load(models_dir / "rfe_selector.pkl")
 
     all_texts = (
         train_balanced["text"].astype(str).tolist()
@@ -110,36 +108,25 @@ def retrain_department_clean():
     def featurize(frame: pd.DataFrame):
         raw_t = frame["text"].astype(str).tolist()
         clean_t = [_cached_preprocess(t)["clean_text"] for t in raw_t]
-        comb, _, _ = build_combined(
-            raw_t,
-            tfidf_vectorizer=tfidf_vec,
-            scaler=scaler,
-            clean_texts=clean_t,
-        )
-        return rfe_selector.transform(comb)
+        return tfidf_vec.transform(clean_t)
 
-    X_train_rfe = featurize(train_balanced)
+    X_train = featurize(train_balanced)
     y_train = train_balanced["department"].values
 
-    X_orig_test_rfe = featurize(orig_test)
+    X_orig_test = featurize(orig_test)
     y_orig_test = orig_test["department"].values
 
-    X_syn_test_rfe = featurize(syn_extra_test)
+    X_syn_test = featurize(syn_extra_test)
     y_syn_test = syn_extra_test["department"].values
 
-    clf = RandomForestClassifier(
-        n_estimators=200,
-        class_weight="balanced_subsample",
-        random_state=42,
-        n_jobs=-1,
-    )
-    clf.fit(X_train_rfe, y_train)
+    clf = LogisticRegression(max_iter=1000)
+    clf.fit(X_train, y_train)
 
-    orig_preds = clf.predict(X_orig_test_rfe)
+    orig_preds = clf.predict(X_orig_test)
     orig_acc = accuracy_score(y_orig_test, orig_preds)
     orig_f1 = f1_score(y_orig_test, orig_preds, average="weighted", zero_division=0)
 
-    syn_preds = clf.predict(X_syn_test_rfe)
+    syn_preds = clf.predict(X_syn_test)
     syn_acc = accuracy_score(y_syn_test, syn_preds)
     syn_f1 = f1_score(y_syn_test, syn_preds, average="weighted", zero_division=0)
 
@@ -149,7 +136,7 @@ def retrain_department_clean():
     overall_f1 = f1_score(combined_true, combined_preds, average="weighted", zero_division=0)
 
     print("\n" + "-" * 74)
-    print("HONEST NO-LEAK EVALUATION RESULTS (RandomForestClassifier)")
+    print("HONEST NO-LEAK EVALUATION RESULTS (TF-IDF LogisticRegression)")
     print("-" * 74)
     print(f"Natural-language only test set (12 orig depts, n={len(orig_test)}): Accuracy = {orig_acc:.4f} | Weighted F1 = {orig_f1:.4f}")
     print(f"Unseen unique synthetic test set (85 depts, n={len(syn_extra_test)}):     Accuracy = {syn_acc:.4f} | Weighted F1 = {syn_f1:.4f}")
@@ -159,7 +146,7 @@ def retrain_department_clean():
 
     out_path = models_dir / "department_classifier.pkl"
     joblib.dump(clf, out_path)
-    print(f"Saved clean-split RandomForestClassifier to {out_path} ({len(clf.classes_)} classes)")
+    print(f"Saved clean-split TF-IDF LogisticRegression to {out_path} ({len(clf.classes_)} classes)")
 
 
 if __name__ == "__main__":

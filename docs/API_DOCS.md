@@ -12,7 +12,7 @@ There is no maintained public API base URL. The self-hosted Compose setup expose
 ## Health & Discovery
 
 ### `GET /health`
-Returns backend status, supported department count (`97`), and loaded classifier names (`RandomForestClassifier`, `RandomForestClassifier`, `LogisticRegression`).
+Returns backend status, supported department count (`97`), and loaded classifier names (`LogisticRegression` for department routing, `RandomForestClassifier` for urgency, and `LogisticRegression` for resolution).
 
 ### `GET /departments`
 Returns sorted list of all **97** central ministries and departments (`{"departments": [...]}`).
@@ -62,7 +62,7 @@ Requires signed-in `user_code` and `complaint_text` (min length `10`).
     "dates_mentioned": ["the past 15 days"],
     "numeric_mentions": []
   },
-  "features_used": "TF-IDF (1-2 ngrams) + POS + NER + Urgency Signals -> RFE (500 features)",
+  "features_used": "TF-IDF (1-2 ngrams) for department; combined features for urgency and resolution",
   "complaint_ref": "CV-2026-0267",
   "created_at": "2026-12-07T19:40:00Z",
   "saved": true

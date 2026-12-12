@@ -1265,6 +1265,45 @@ BODY_TEMPLATES = [
 ]
 
 
+LOCAL_CIVIC_TRAINING_EXAMPLES = (
+    "Unauthorized banners and hoardings put up across Kalyan without municipal permission",
+    "Kalyan mein unauthorized banner aur boardings boht hain koi bhi aake laga deta hai",
+    "Nagar nigam se bina permission hoardings laga rahe hain aur koi action nahi hota",
+    "Illegal flex boards and advertising posters fixed to street poles in our ward",
+    "Anyone is putting up unauthorized boards and banners around our neighborhood",
+    "Municipal garbage collection skipped in our lane and waste piles up every day",
+    "Nagar nigam is not collecting kachra from our mohalla",
+    "Drainage overflow and blocked nali flooding homes in our colony",
+    "Sewage is overflowing onto the public road in our ward",
+    "Street lights are broken across our neighborhood and the municipal office has not repaired them",
+    "Large potholes on our local city road have not been repaired",
+    "Footpath encroachment is forcing pedestrians to walk in traffic",
+    "The city corporation must remove stalls encroaching on the ward footpath",
+    "Municipal officers have not cleared illegal vendors blocking a neighborhood sidewalk",
+    "Footpaths in our colony are occupied by unauthorized roadside structures",
+    "Illegal construction is blocking a public lane in our residential area",
+    "The public park and community toilet in our locality are not maintained",
+    "Door to door municipal garbage collection has stopped in our ward",
+    "The city corporation has left heaps of household waste on the neighborhood street",
+    "Municipal sanitation workers are not collecting waste from our residential colony",
+    "The ward office has ignored repeated requests to clear garbage from the local market",
+    "Our city park is overgrown and the municipal garden maintenance has been neglected",
+    "Broken swings and unsafe play equipment in the public park need repair by the municipality",
+    "The municipal corporation has not maintained the walking track and lights in our neighborhood park",
+    "An unauthorized building is being constructed without approval from the municipal planning office",
+    "A builder has added illegal floors without city corporation building permission",
+    "The ward municipal office has not stopped construction that violates the approved building plan",
+    "The internal road in our city colony has potholes and needs municipal repair",
+    "The city ward road is damaged and the local corporation has not resurfaced it",
+    "Blocked municipal stormwater drains are flooding our neighborhood during rain",
+    "The city corporation has not repaired the broken sidewalk outside our residential area",
+    "The municipal community toilet near our market is dirty and has no running water",
+    "Our ward has no working street lamps and the city municipality has ignored repair requests",
+    "Illegal advertising hoardings have been fixed to public poles without local authority approval",
+)
+LOCAL_CIVIC_TRAINING_TARGET = 480
+
+
 def add_urgency_label(text: str) -> str:
     """Assign urgency level based on keyword rules."""
     text_lower = text.lower()
@@ -1379,6 +1418,24 @@ def main():
                 "text": text,
                 "department": department
             })
+
+    local_training_rows = existing_syn[
+        existing_syn["grievance_id"].astype(str).str.startswith("SYN_LOCAL_")
+    ]
+    for index in range(len(local_training_rows), LOCAL_CIVIC_TRAINING_TARGET):
+        subcategory = LOCAL_CIVIC_TRAINING_EXAMPLES[
+            index % len(LOCAL_CIVIC_TRAINING_EXAMPLES)
+        ]
+        while True:
+            text = build_complaint_text(subcategory)
+            if text not in seen_texts:
+                seen_texts.add(text)
+                break
+        records.append({
+            "grievance_id": f"SYN_LOCAL_{index + 1:04d}",
+            "text": text,
+            "department": "Ministry of Housing and Urban Affairs",
+        })
 
     if records:
         new_df = pd.DataFrame(records)
