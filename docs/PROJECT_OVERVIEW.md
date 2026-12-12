@@ -1,5 +1,8 @@
 # Project Overview
 
+For a student-oriented explanation of the dataset, NLP, feature engineering,
+training, evaluation, and prediction flow, see [STUDENT_PROJECT_GUIDE.md](./STUDENT_PROJECT_GUIDE.md).
+
 ## Problem Statement
 When an Indian citizen files a complaint on a government portal, they face a complete black box:
 - They don't know which ministry or department will handle it
@@ -21,7 +24,7 @@ Citizens filing complaints or tracking their grievances without technical knowle
 ## Architecture & How It Works
 1. Citizen signs in with a short Citizen Code (`localStorage` + `users` table) and submits a complaint on `/file`.
 2. **NLP Pipeline (`nlp/preprocessing.py`):** Tokenization, stopword removal (keeping Hindi words), SpaCy lemmatization (lazy-cached `_get_nlp()`), POS tagging, NER (`GPE`, `PERSON`, `ORG`, `DATE`, `CARDINAL`), and N-grams.
-3. **Feature Engineering (`features/feature_engineering.py`):** Combines 5,000 TF-IDF features, 5 POS features, 4 NER flags, and 5 urgency signals (MinMax scaled), then applies RFE (top 500 features for department routing).
+3. **Feature Engineering (`features/feature_engineering.py`):** Department production routing uses full 5,000-feature TF-IDF. Urgency and Resolution use a combined 5,014-feature matrix (TF-IDF + 5 POS features + 4 NER flags + 5 urgency signals; numeric features are scaled). RFE reduces the combined matrix to 500 features only for comparison experiments; it is not used by the production Department model.
 4. **ML + Rule Layer (`api/main.py`):**
    - `CRITICAL` / `HIGH` emergency keywords checked first (`urgency_override: true/false`), falling back to `urgency_classifier.pkl`.
    - `department_classifier.pkl` predicts across 97 classes; `resolution_classifier.pkl` predicts timeframe.
