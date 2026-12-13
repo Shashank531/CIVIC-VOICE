@@ -154,7 +154,6 @@ function CivicVoicePage() {
         payload={comingSoon}
         onClose={() => setComingSoon(null)}
       />
-      <CustomCursor />
     </div>
   );
 }
@@ -175,6 +174,7 @@ export default function App() {
             <Route path="/about" element={<AboutPage />} />
           </Routes>
           <BackgroundAudioControl />
+          <CustomCursor />
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
