@@ -169,11 +169,8 @@ function BarColumn({
     if (active) {
       return isDark ? "#ff4d5a" : "#c20114";
     }
-    if (entry.accent) {
-      return isDark ? "#d93848" : "#9c1420";
-    }
     return isDark ? "#b9c0c4" : "#1d241d";
-  }, [active, entry.accent, isDark]);
+  }, [active, isDark]);
 
   useFrame((_, delta) => {
     if (!meshRef.current) return;

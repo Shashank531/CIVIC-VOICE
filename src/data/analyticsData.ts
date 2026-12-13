@@ -55,7 +55,6 @@ export const PIPELINE_ACCURACY_BENCHMARKS: BenchmarkEntry[] = [
     subtext: "78 / 97 matched live on POST /analyze (0 crashes)",
     details:
       "Hand-crafted one-sentence probes across all 97 ministries via tests/test_pipeline.py.",
-    accent: true,
   },
   {
     id: "urg-rf30",
@@ -126,7 +125,6 @@ export const NLP_TECHNIQUE_BENCHMARKS: BenchmarkEntry[] = [
     subtext: "Production NLP normalizer · preserves dictionary roots & NER",
     details:
       "Chosen for production because valid root lemmas keep POS tagging and NER flags accurate.",
-    accent: true,
   },
   {
     id: "rfe-rf",
@@ -165,7 +163,6 @@ export const VALIDATION_PROGRESSION: BenchmarkEntry[] = [
     subtext: "149 / 149 completed · 0 API crashes",
     details:
       "All 149 OOD, urgency-override, Hinglish, short, adversarial, foreign, and ambiguous queries completed cleanly.",
-    accent: true,
   },
   {
     id: "val-noleak-grv",
@@ -211,7 +208,6 @@ export const VALIDATION_PROGRESSION: BenchmarkEntry[] = [
     subtext: "78 / 97 exact matches · live POST /analyze",
     details:
       "Current OOD probe score after full-TF-IDF LogReg + 480 local-civic examples (+23.71 pts over prior 55/97).",
-    accent: true,
   },
   {
     id: "cat1-prev",
