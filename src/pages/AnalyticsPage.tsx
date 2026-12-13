@@ -17,8 +17,8 @@ import {
 import {
   CORPUS_COMPOSITION_MODES,
   FEATURE_ENGINEERING_STUDIES,
-  LIVE_500_BENCHMARK_SUMMARY,
-  LIVE_500_SAMPLES,
+  LIVE_149_BENCHMARK_SUMMARY,
+  LIVE_149_SAMPLES,
   NLP_TECHNIQUE_BENCHMARKS,
   PIPELINE_ACCURACY_BENCHMARKS,
   RESOLUTION_DISTRIBUTION,
@@ -217,12 +217,12 @@ export default function AnalyticsPage() {
 
   const stageCaption = useMemo(() => {
     if (stageTab === "features") {
-      return "How NLP preprocessing & feature selection preserve 98.40% accuracy with 10x fewer features";
+      return "Standard 80/20 feature ablation: why full TF-IDF (98.70%) beat Combined+RFE LogReg (85.57%)";
     }
     if (stageTab === "validation") {
-      return "Real-world unseen accuracy, 500-query live stability & zero-overlap stress tests";
+      return "Clean no-leak validation (99.07%, n=2,889) & 149-case live API pipeline audit (0 crashes)";
     }
-    return "Comparing model accuracy (%) across Dept RF-40, Urgency, Resolution & 500-query live tests";
+    return "Comparing Department (no-leak), 97-Dept OOD probe, Urgency (80/20) & Resolution (80/20)";
   }, [stageTab]);
 
   const [selectedEntryId, setSelectedEntryId] = useState<string>(
@@ -298,10 +298,12 @@ export default function AnalyticsPage() {
             <strong className="font-medium text-[var(--text)]">31,500</strong>{" "}
             rows across{" "}
             <strong className="font-medium text-[var(--text)]">97</strong>{" "}
-            central ministries), NLP feature-engineering experiments, no-leak
-            holdout tests, and our{" "}
-            <strong className="font-medium text-[var(--text)]">500</strong>
-            -statement live API audit.
+            central ministries), full-vocabulary TF-IDF vs. RFE experiments,
+            clean no-leak validation (
+            <strong className="font-medium text-[var(--text)]">n = 2,889</strong>
+            ), and our{" "}
+            <strong className="font-medium text-[var(--text)]">149</strong>
+            -case live API audit.
           </p>
         </section>
 
@@ -310,24 +312,24 @@ export default function AnalyticsPage() {
           <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {[
               {
-                label: "Dept RF-40 (80/20)",
-                val: "98.40%",
-                sub: "n_test = 6,300 · 11.96 MB",
+                label: "Dept · Full TF-IDF LR (No-Leak)",
+                val: "99.07%",
+                sub: "0.9905 F1 · n = 2,889 · 3.71 MB",
               },
               {
-                label: "No-Leak Original GRV",
-                val: "98.18%",
-                sub: "n = 880 unseen real texts",
+                label: "97-Dept Live OOD Probe",
+                val: "80.41%",
+                sub: "78 / 97 matched · 0 API crashes",
               },
               {
-                label: "Urgency RF-30 (depth 10)",
-                val: "83.40%",
-                sub: "0.51 MB + emergency override",
+                label: "Urgency · RF-30 (80/20 Split)",
+                val: "82.24%",
+                sub: "0.7819 F1 · n = 6,300 + override",
               },
               {
-                label: "Dataset & Crash Count",
-                val: "31,500",
-                sub: "97 departments · 0 API crashes",
+                label: "Resolution · LogReg (80/20 Split)",
+                val: "48.06%",
+                sub: "0.4726 F1 · n = 6,300 · 30/40/30 seeded",
               },
             ].map((item) => (
               <div
@@ -369,8 +371,8 @@ export default function AnalyticsPage() {
               {(
                 [
                   ["accuracy", "Model Accuracy (%)"],
-                  ["features", "NLP Techniques (%)"],
-                  ["validation", "Real-World & 500-Audit (%)"],
+                  ["features", "Feature Ablation (%)"],
+                  ["validation", "No-Leak & 149-Audit (%)"],
                 ] as const
               ).map(([tabId, tabLabel]) => (
                 <button
@@ -520,7 +522,8 @@ export default function AnalyticsPage() {
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-[var(--muted)]">
                 Explore urgency &amp; turnaround label distributions across 31,500
-                complaints alongside corpus sources and 500-query live results.
+                complaints alongside corpus sources and 149-case live audit
+                results.
               </p>
             </div>
 
@@ -528,8 +531,8 @@ export default function AnalyticsPage() {
               {(
                 [
                   ["origin", "Corpus Origin"],
-                  ["split", "Train/Test Split"],
-                  ["bench500", "500-Query Audit"],
+                  ["split", "80/20 Split"],
+                  ["probe149", "149-Case Audit"],
                 ] as const
               ).map(([modeKey, label]) => (
                 <button
@@ -616,8 +619,7 @@ export default function AnalyticsPage() {
                       <div
                         className={cn(
                           "h-full rounded-full transition-all duration-300",
-                          row.label.includes("RF-40") ||
-                            row.label.includes("Lemmatization") ||
+                          row.label.includes("[Prod]") ||
                             highlighted
                             ? "bg-[var(--accent)]"
                             : "bg-[var(--text)]/75",
@@ -639,8 +641,8 @@ export default function AnalyticsPage() {
                   Urgency Classifier Per-Class Metrics
                 </h2>
                 <p className="mt-1 text-xs text-[var(--muted)]">
-                  RF (30 trees, depth 10) on n = 6,300 · Emergency overrides lift
-                  Critical recall on live text.
+                  RF (30 trees, depth 10) on standard 80/20 split (n = 6,300) ·
+                  Emergency overrides lift Critical/High recall on live text.
                 </p>
               </div>
 
@@ -755,83 +757,94 @@ export default function AnalyticsPage() {
           </article>
         </section>
 
-        {/* 500-Statement Live Benchmark Scorecard & Expected vs Got Inspector */}
+        {/* 149-Case Live Pipeline Audit Scorecard & Expected vs Got Inspector */}
         <section
-          aria-labelledby="bench500-heading"
+          aria-labelledby="audit149-heading"
           className="rounded-2xl border border-[var(--rule)] bg-[var(--surface)] p-5 sm:p-7 space-y-5"
         >
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
             <div>
               <h2
-                id="bench500-heading"
+                id="audit149-heading"
                 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--text)]"
               >
-                Final 500-Statement Live API Benchmark
+                Live 149-Case End-to-End API Audit &amp; No-Leak Validation
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-[var(--muted)]">
                 Executed via{" "}
-                <code className="text-[var(--text)]">tests/test_500.py</code>{" "}
+                <code className="text-[var(--text)]">
+                  tests/test_pipeline.py
+                </code>{" "}
                 against live FastAPI{" "}
-                <code className="text-[var(--text)]">POST /analyze</code> (250
-                unseen GRV + 150 unique SYN + 97 OOD probes + 3 context/override
-                checks).
+                <code className="text-[var(--text)]">POST /analyze</code> (97
+                OOD probes + 52 Urgency, Hinglish, Short, Security, Foreign &amp;
+                Ambiguous cases).
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="inline-flex items-center rounded-full border border-[#16A34A]/40 bg-[#16A34A]/12 px-3 py-1 font-medium tabular-nums text-[#166534] dark:border-[#34D399]/40 dark:bg-[#34D399]/14 dark:text-[#D1FAE5]">
-                {LIVE_500_BENCHMARK_SUMMARY.httpOk}/{LIVE_500_BENCHMARK_SUMMARY.total} HTTP 200 ·{" "}
-                {LIVE_500_BENCHMARK_SUMMARY.crashes} Crashes
+                {LIVE_149_BENCHMARK_SUMMARY.completed}/
+                {LIVE_149_BENCHMARK_SUMMARY.total} Completed ·{" "}
+                {LIVE_149_BENCHMARK_SUMMARY.crashes} Crashes
               </span>
               <span className="inline-flex items-center rounded-full border border-[var(--rule)] bg-[var(--bg)] px-3 py-1 font-medium tabular-nums text-[var(--text)]">
-                avg {LIVE_500_BENCHMARK_SUMMARY.avgLatencyMs} ms · p95{" "}
-                {LIVE_500_BENCHMARK_SUMMARY.p95LatencyMs} ms
+                OOD Probe {LIVE_149_BENCHMARK_SUMMARY.oodHits}/
+                {LIVE_149_BENCHMARK_SUMMARY.oodTotal} (
+                {LIVE_149_BENCHMARK_SUMMARY.oodPct.toFixed(2)}%)
               </span>
             </div>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 sm:p-4">
-              <p className="text-xs text-[var(--muted)]">Overall Dept Match</p>
+              <p className="text-xs text-[var(--muted)]">
+                Dept · No-Leak Validation
+              </p>
               <p className="mt-1 font-display text-2xl font-medium tabular-nums text-[var(--accent)]">
-                {LIVE_500_BENCHMARK_SUMMARY.overallPct.toFixed(2)}%
+                {LIVE_149_BENCHMARK_SUMMARY.noLeakOverallPct.toFixed(2)}%
               </p>
               <p className="mt-0.5 text-[11px] tabular-nums text-[var(--muted)]">
-                {LIVE_500_BENCHMARK_SUMMARY.overallHits} /{" "}
-                {LIVE_500_BENCHMARK_SUMMARY.total} · Weighted F1{" "}
-                {LIVE_500_BENCHMARK_SUMMARY.weightedF1.toFixed(4)}
+                F1 {LIVE_149_BENCHMARK_SUMMARY.noLeakF1.toFixed(4)} · n ={" "}
+                {LIVE_149_BENCHMARK_SUMMARY.noLeakN.toLocaleString()} unseen
               </p>
             </div>
             <div className="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 sm:p-4">
-              <p className="text-xs text-[var(--muted)]">Unseen Natural GRV</p>
+              <p className="text-xs text-[var(--muted)]">
+                97-Dept OOD Probe (Live)
+              </p>
               <p className="mt-1 font-display text-2xl font-medium tabular-nums text-[var(--text)]">
-                96.80%
+                {LIVE_149_BENCHMARK_SUMMARY.oodPct.toFixed(2)}%
               </p>
               <p className="mt-0.5 text-[11px] tabular-nums text-[var(--muted)]">
-                242 / 250 held-out citizen texts
+                78 / 97 single-sentence probes
               </p>
             </div>
             <div className="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 sm:p-4">
-              <p className="text-xs text-[var(--muted)]">Unseen Unique SYN</p>
+              <p className="text-xs text-[var(--muted)]">
+                Urgency RF-30 (80/20 Split)
+              </p>
               <p className="mt-1 font-display text-2xl font-medium tabular-nums text-[var(--text)]">
-                96.00%
+                82.24%
               </p>
               <p className="mt-0.5 text-[11px] tabular-nums text-[var(--muted)]">
-                144 / 150 unique ministry texts
+                F1 0.7819 · n = 6,300 + override
               </p>
             </div>
             <div className="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3.5 sm:p-4">
-              <p className="text-xs text-[var(--muted)]">Urgency Match Rate</p>
+              <p className="text-xs text-[var(--muted)]">
+                Resolution LR (80/20 Split)
+              </p>
               <p className="mt-1 font-display text-2xl font-medium tabular-nums text-[var(--text)]">
-                71.89%
+                48.06%
               </p>
               <p className="mt-0.5 text-[11px] tabular-nums text-[var(--muted)]">
-                289 / 402 labeled + 1/1 AMRUT 2.0
+                F1 0.4726 · n = 6,300 (30/40/30)
               </p>
             </div>
           </div>
 
           <div className="space-y-2.5">
-            {LIVE_500_BENCHMARK_SUMMARY.slices.map((slice) => (
+            {LIVE_149_BENCHMARK_SUMMARY.slices.map((slice) => (
               <div
                 key={slice.label}
                 className="rounded-xl border border-[var(--rule)] bg-[var(--bg)] p-3 sm:px-4"
@@ -860,7 +873,7 @@ export default function AnalyticsPage() {
           <div className="space-y-3 pt-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-[var(--text)]">
-                Verified Expected vs Predicted Output Samples
+                Verified 149-Case Live Probe Samples (Expected vs. Got)
               </h3>
               <div className="flex items-center gap-1.5 text-xs">
                 {(
@@ -892,7 +905,7 @@ export default function AnalyticsPage() {
                 <thead className="border-b border-[var(--rule)] bg-[var(--bg)] text-[var(--muted)]">
                   <tr>
                     <th className="px-3 py-2.5 font-medium">ID</th>
-                    <th className="px-3 py-2.5 font-medium">Slice</th>
+                    <th className="px-3 py-2.5 font-medium">Category</th>
                     <th className="px-3 py-2.5 font-medium">Expected Dept</th>
                     <th className="px-3 py-2.5 font-medium">Got Output (Conf)</th>
                     <th className="px-3 py-2.5 font-medium">Urgency Exp/Got</th>
@@ -900,7 +913,7 @@ export default function AnalyticsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--rule)]">
-                  {LIVE_500_SAMPLES.filter((row) =>
+                  {LIVE_149_SAMPLES.filter((row) =>
                     sampleFilter === "all"
                       ? true
                       : sampleFilter === "pass"
