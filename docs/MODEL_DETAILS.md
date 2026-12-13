@@ -46,20 +46,20 @@ To eliminate template overlap across train and test splits, unique `GRV` (origin
 
 ---
 
-## Academic Comparison Studies (`models/training_summary.txt`)
+## Academic Comparison Studies (`models/training_summary.txt`, standard 80/20 split, `n_test = 6,300`)
 
-### Stemming vs. Lemmatization (Combined + RFE `500`, historical comparison)
-| Normalization Method | Accuracy |
-|----------------------|----------|
+### Stemming vs. Lemmatization (Combined + RFE `500`, historical RF-40 comparison on standard 80/20 split)
+| Normalization Method | Accuracy (80/20 split) |
+|----------------------|------------------------|
 | Stemming (`PorterStemmer`) | `0.9817` |
 | Lemmatization (`SpaCy`) | **`0.9798`** |
 
-### Feature Set Comparison (`LogisticRegression` Baseline)
-| Feature Set | Train Shape | Accuracy |
-|-------------|-------------|----------|
+### Feature Set Comparison (`LogisticRegression` Baseline, standard 80/20 split, `n_test = 6,300`)
+| Feature Set | Train Shape | Accuracy (80/20 split) |
+|-------------|-------------|------------------------|
 | Bag of Words (`CountVectorizer`) | `(25200, 5000)` | `0.9978` |
 | TF-IDF (`TfidfVectorizer`) | `(25200, 5000)` | `0.9870` |
-| Combined + RFE (`500` features) | `(25200, 500)` | `0.8557` *(RF comparison: `0.9798`)* |
+| Combined + RFE (`500` features) | `(25200, 500)` | `0.8557` *(RF-40 comparison: `0.9798`)* |
 
 ---
 

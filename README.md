@@ -74,8 +74,8 @@ Citizens type a complaint in plain English or Hinglish and immediately receive:
 | **Cleaned Corpus (`cpgrams_clean.csv`)** | **31,500** rows (`16,455` unique complaints) |
 | **Department Classifier (TF-IDF Logistic Regression)** | **99.07%** no-leak validation (`n = 2,889` · `3.71 MB`) |
 | **No-Leak Department Validation** | **99.25%** natural (`n = 798`) · **99.00%** synthetic (`n = 2,091`) |
-| **Urgency Classifier (`RF-30, max_depth=10`)** | **82.24%** (`0.56 MB`) + rule override |
-| **Resolution Classifier (`LogisticRegression`)** | **48.06%** (`3` pace classes) |
+| **Urgency Classifier (`RF-30, max_depth=10`)** | **82.24%** / `0.7819` F1 (standard 80/20 split, `n = 6,300` · `0.56 MB`) + rule override |
+| **Resolution Classifier (`LogisticRegression`)** | **48.06%** / `0.4726` F1 (standard 80/20 split, `n = 6,300` · `3` pace classes) |
 | **Phase 8 Pipeline Audit (`149` test cases)** | **0 API Crashes** |
 | **Historical 500-Statement API Audit (previous RF-40 model)** | **432/500 (86.40%)** overall · **96.80%** unseen `GRV` (`242/250`) · **96.00%** unseen `SYN` (`144/150`) · **0** crashes |
 
@@ -203,24 +203,24 @@ Three distinct feature representations were engineered and benchmarked:
 
 ## Model Training, Optimization & Verified Accuracy Numbers
 
-### 1. Core Model Benchmarks (`80/20` Stratified Split: `25,200` Train / `6,300` Test)
+### 1. Core Model Benchmarks
 
 | Task | Algorithm & Key Params | Accuracy | Weighted F1 | Artifact Size |
 | :--- | :--- | :---: | :---: | :---: |
-| **Department (97 classes)** | `LogisticRegression(max_iter=1000)` on full TF-IDF (`5,000`) | **99.07%** no-leak | `0.9905` weighted F1 | `3.71 MB` |
-| **Urgency (4 classes)** | `RandomForestClassifier(n_estimators=30, max_depth=10, min_samples_leaf=4, max_features="sqrt")` on Combined (`5,014`) | **82.24%** | `0.7819` | `0.56 MB` (`protocol=4`) |
-| **Resolution (3 classes)** | `LogisticRegression(max_iter=1000)` on Combined (`5,014`) | **48.06%** | `0.4726` | `0.12 MB` |
+| **Department (97 classes)** | `LogisticRegression(max_iter=1000)` on full TF-IDF (`5,000`) | **99.07%** (no-leak unseen split, `n = 2,889`) | `0.9905` | `3.71 MB` |
+| **Urgency (4 classes)** | `RandomForestClassifier(n_estimators=30, max_depth=10, min_samples_leaf=4, max_features="sqrt")` on Combined (`5,014`) | **82.24%** (standard 80/20 split, `n = 6,300`) | `0.7819` | `0.56 MB` (`protocol=4`) |
+| **Resolution (3 classes)** | `LogisticRegression(max_iter=1000)` on Combined (`5,014`) | **48.06%** (standard 80/20 split, `n = 6,300`) | `0.4726` | `0.12 MB` |
 
-### 2. Feature Set & Normalization Comparisons (`models/training_summary.txt`)
+### 2. Feature Set & Normalization Comparisons (`models/training_summary.txt`, standard 80/20 split, `n = 6,300`)
 
-| Experiment | Input Shape | Accuracy | Notes |
+| Experiment | Input Shape | Accuracy (80/20 split) | Notes |
 | :--- | :---: | :---: | :--- |
 | **Set 1: Bag of Words (`LogisticRegression`)** | `(25200, 5000)` | **99.78%** | Baseline sparse counts |
 | **Set 2: TF-IDF (`LogisticRegression`)** | `(25200, 5000)` | **98.70%** | Deployed department model; sublinear TF unigrams + bigrams |
-| **Set 3: Combined + RFE (`LogisticRegression`)** | `(25200, 500)` | **85.57%** | Linear baseline on 500 features |
+| **Set 3: Combined + RFE (`LogisticRegression`)** | `(25200, 500)` | **85.57%** | Linear baseline on 500 features (comparison only) |
 | **Set 3: Combined + RFE (`RandomForestClassifier`)** | `(25200, 500)` | **97.98%** | Historical comparison; not the deployed department model |
-| **Stemming (`PorterStemmer`, `RandomForestClassifier`)** | `(25200, 500)` | `98.17%` | Comparison baseline |
-| **Lemmatization (`SpaCy`, `RandomForestClassifier`)** | `(25200, 500)` | **97.98%** | Selected in RFE experiment |
+| **Stemming (`PorterStemmer`, `RandomForestClassifier`)** | `(25200, 500)` | `98.17%` | Historical Combined + RFE comparison baseline |
+| **Lemmatization (`SpaCy`, `RandomForestClassifier`)** | `(25200, 500)` | **97.98%** | Historical Combined + RFE comparison; spaCy chosen for production |
 
 ### 3. Urgency Per-Class Metrics (`n_test = 6,300`) & Emergency Rule Override
 

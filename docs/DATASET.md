@@ -1,7 +1,7 @@
 # Dataset Documentation
 
 ## Sources
-1. **CPGRAMS Base Corpus (`data/cpgrams_raw.csv`):** Centralized Public Grievance Redress and Monitoring System (Government of India — `pgportal.gov.in`) real citizen grievances covering 12 core ministries (`4,396` unique base `GRV` complaints).
+1. **CPGRAMS Base Corpus (`data/cpgrams_raw.csv`):** Centralized Public Grievance Redress and Monitoring System (Government of India — `pgportal.gov.in`) real citizen grievances covering 12 core ministries (documented pre-expansion base: `4,396` unique `GRV` complaints; current on-disk `data/cpgrams_raw.csv` holds `3,110` rows and `data/cpgrams_clean.csv` retains `3,986` unique `GRV` rows).
 2. **Expanded 97-Department Dataset (`data/synthetic_complaints.csv` via `data/generate_synthetic.py`):** Synthetic + template-varied complaints covering the full set of **97** Central Ministries & Departments (`15,030` unique synthetic texts), including 480 varied local-civic examples labeled to Housing and Urban Affairs.
 
 ## Final Cleaned Training Dataset (`data/cpgrams_clean.csv`)

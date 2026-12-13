@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIVIC VOICE — Feature Engineering &amp; Dataset Report</title>
+  <style>
+    :root {
+      --primary: #C20114;
+      --primary-tint: #FDF2F3;
+      --secondary: #C7D6D5;
+      --secondary-tint: #EFF4F4;
+      --ink: #1A1D1D;
+      --muted: #4A5252;
+      --border: #C7D6D5;
+      --bg: #FFFFFF;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      font-family: "Times New Roman", Times, serif;
+    }
+
+    html, body, h1, h2, h3, h4, p, li, div, span,
+    table, thead, tbody, tr, th, td,
+    .callout, .callout-experimental, .callout-note, .footnote, .badge, .figure-title,
+    svg, svg text, svg tspan {
+      font-family: "Times New Roman", Times, serif;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 9.5mm 12mm 9.5mm 12mm;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 11pt;
+      line-height: 1.28;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .report-shell {
+      max-inline-size: 210mm;
+      margin-inline: auto;
+      padding: 9mm 11mm;
+      background: var(--bg);
+    }
+
+    @media print {
+      .report-shell {
+        max-inline-size: none;
+        padding: 0;
+        margin: 0;
+      }
+    }
+
+    /* Header */
+    .report-header {
+      border-top: 3px solid var(--primary);
+      border-bottom: 1.5px solid var(--secondary);
+      padding-block: 4pt 5pt;
+      margin-block-end: 6pt;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8pt;
+      flex-wrap: wrap;
+    }
+
+    .report-kicker {
+      font-size: 8.2pt;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .report-meta {
+      font-size: 8.2pt;
+      color: var(--muted);
+    }
+
+    h1 {
+      margin: 1.5pt 0 2.5pt 0;
+      font-size: 14pt;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+
+    .subtitle-bar {
+      background: var(--secondary);
+      color: var(--ink);
+      padding: 2.5pt 6pt;
+      font-size: 9pt;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6pt;
+    }
+
+    /* Sections */
+    section {
+      margin-block-end: 6.5pt;
+      break-inside: avoid;
+    }
+
+    h2 {
+      margin: 0 0 2.5pt 0;
+      font-size: 13pt;
+      font-weight: 700;
+      color: var(--primary);
+      border-bottom: 1.5px solid var(--secondary);
+      padding-bottom: 1pt;
+      line-height: 1.15;
+      text-wrap: balance;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6pt;
+    }
+
+    p {
+      margin: 0 0 3.5pt 0;
+      text-align: justify;
+      text-wrap: pretty;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      font-size: 7.2pt;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 1pt 4.5pt;
+      border-radius: 2pt;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .badge-prod {
+      background: var(--primary);
+      color: #FFFFFF;
+      border: 1px solid var(--primary);
+    }
+
+    .badge-exp {
+      background: #FFFFFF;
+      color: var(--primary);
+      border: 1px dashed var(--primary);
+    }
+
+    /* Grids */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.48fr 1fr;
+      gap: 8pt;
+      align-items: start;
+      margin-block-start: 3pt;
+    }
+
+    .split-grid-equal {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 8pt;
+      align-items: stretch;
+      margin-block-start: 3pt;
+    }
+
+    /* Tables */
+    .table-wrapper {
+      overflow-x: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.2pt;
+      line-height: 1.22;
+      background: #FFFFFF;
+    }
+
+    thead th {
+      background: var(--secondary);
+      color: var(--ink);
+      font-weight: 700;
+      text-align: left;
+      padding: 3pt 5pt;
+      border: 1px solid #9EB3B2;
+    }
+
+    tbody td, tbody th {
+      padding: 2.5pt 5pt;
+      border: 1px solid var(--border);
+      vertical-align: top;
+      text-align: left;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #FAFCFC;
+    }
+
+    code {
+      font-family: "Times New Roman", Times, serif;
+      font-weight: 700;
+      font-size: 9.2pt;
+      color: var(--ink);
+      background: var(--secondary-tint);
+      padding: 0 2pt;
+      border-radius: 1.5pt;
+    }
+
+    @media screen {
+      @container (width < 440px) {
+        .split-grid, .split-grid-equal {
+          grid-template-columns: 1fr;
+        }
+      }
+    }
+
+    /* Visual Figures */
+    .figure-card {
+      border: 1px solid var(--secondary);
+      background: #FFFFFF;
+      padding: 4pt 6pt;
+      break-inside: avoid;
+    }
+
+    .figure-title {
+      font-size: 9pt;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 2pt;
+      text-align: center;
+    }
+
+    svg {
+      display: block;
+      max-inline-size: 100%;
+      height: auto;
+      font-family: "Times New Roman", Times, serif;
+    }
+
+    /* Callouts */
+    .callout {
+      border-left: 3.5px solid var(--primary);
+      background: var(--primary-tint);
+      padding: 4pt 7pt;
+      font-size: 9.6pt;
+      line-height: 1.25;
+      break-inside: avoid;
+    }
+
+    .callout-experimental {
+      border: 1.5px dashed var(--primary);
+      border-left-width: 4px;
+      background: var(--primary-tint);
+      padding: 4pt 7pt;
+      margin-top: 3.5pt;
+      font-size: 9.6pt;
+      line-height: 1.25;
+      break-inside: avoid;
+    }
+
+    .callout-note {
+      border-left: 3px solid #6E8584;
+      background: var(--secondary-tint);
+      padding: 3pt 6pt;
+      margin-top: 3.5pt;
+      font-size: 8.8pt;
+      line-height: 1.22;
+      break-inside: avoid;
+    }
+
+    .footnote {
+      font-size: 7.9pt;
+      color: var(--muted);
+      line-height: 1.2;
+      margin-top: 2.5pt;
+    }
+
+    /* Compact References */
+    ol.ref-list {
+      margin: 2pt 0 0 0;
+      padding-left: 14pt;
+      font-size: 9.1pt;
+      line-height: 1.22;
+      columns: 2;
+      column-gap: 14pt;
+    }
+
+    ol.ref-list li {
+      margin-bottom: 2pt;
+      break-inside: avoid;
+      text-wrap: pretty;
+    }
+
+    .page-footer {
+      margin-top: 5pt;
+      padding-top: 2.5pt;
+      border-top: 1px solid var(--secondary);
+      display: flex;
+      justify-content: space-between;
+      font-size: 8pt;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="report-shell">
+    <!-- HEADER -->
+    <header class="report-header">
+      <div class="header-top">
+        <span class="report-kicker">Technical Report &middot; NLP &amp; Feature Engineering Pipeline</span>
+        <span class="report-meta">Civic Voice Grievance Intelligence System &middot; 97 Central Ministries</span>
+      </div>
+      <h1>CIVIC VOICE &mdash; Feature Engineering &amp; Dataset Report</h1>
+      <div class="subtitle-bar">
+        <span>Corpus Construction, Label Provenance &amp; Feature Selection Evidence</span>
+        <span>Stack: spaCy &middot; scikit-learn &middot; SciPy Sparse &middot; TextBlob</span>
+      </div>
+    </header>
+
+    <!-- 1. WHY THIS EXISTS -->
+    <section id="sec-1">
+      <h2>1. Why This Exists</h2>
+      <p>
+        Government grievance systems receive thousands of free-text citizen complaints daily, written in unpredictable styles ranging from formal petitions to urgent, code-mixed Hinglish. Before any classifier can route a complaint to the right ministry or estimate its urgency, that raw text must become structured numbers a model can learn from. Get this representation step wrong, and every downstream classifier inherits blind spots that no later parameter tuning can fix.
+      </p>
+    </section>
+
+    <!-- 2. THE PROBLEM -->
+    <section id="sec-2">
+      <h2>2. The Problem</h2>
+      <p>
+        The core engineering challenge is converting multilingual civic complaints (including Hinglish terms such as <em>kachra</em>, <em>nali</em>, or <em>shikayat</em>) into numerical matrices that preserve semantic meaning and urgency cues without discarding rare-but-decisive words or introducing a pipeline too complex to trust. Dropping low-frequency local terms degrades routing across 97 ministries, yet keeping noisy metadata unscaled distorts linear models. Solving this requires disciplined corpus balancing alongside empirical comparison of competing feature sets.
+      </p>
+    </section>
+
+    <!-- 3. DATASET -->
+    <section id="sec-3">
+      <h2>3. Dataset</h2>
+      <p>
+        To represent all 97 Central Ministries and Departments, the training table combines authentic CPGRAMS citizen grievances with structured synthetic examples generated via <code>data/generate_synthetic.py</code>, including 480 varied local-civic complaints mapped to Housing and Urban Affairs. Deduplicating texts and balancing each department produces the final 31,500-row dataset used for training.
+      </p>
+
+      <div class="split-grid">
+        <div>
+          <div class="table-wrapper" tabindex="0" role="region" aria-label="Dataset sources and balanced table">
+            <table>
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Contents</th>
+                  <th>Scale &amp; Coverage</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>data/cpgrams_raw.csv</code></td>
+                  <td>Real CPGRAMS citizen grievances</td>
+                  <td>4,396 real texts; 12 core depts<sup>*</sup></td>
+                </tr>
+                <tr>
+                  <td><code>data/synthetic_complaints.csv</code></td>
+                  <td>Generated + 480 local-civic texts</td>
+                  <td>15,030 generated; 97 depts</td>
+                </tr>
+                <tr>
+                  <td><code>data/cpgrams_clean.csv</code></td>
+                  <td>Final balanced training table</td>
+                  <td>31,500 rows (16,455 unique); 97 depts</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout-note">
+            <strong>Balancing rule:</strong> <code>&lt;300</code> rows &rarr; oversample to 300; <code>300&ndash;500</code> &rarr; unchanged; <code>&gt;500</code> &rarr; downsample to 500. Because oversampling duplicates rows, Department validation deduplicates before splitting.
+          </div>
+          <div class="footnote">
+            <sup>*</sup>Pre-augmentation snapshot count from project docs; current on-disk <code>cpgrams_raw.csv</code> holds 3,110 rows (3,986 unique <code>GRV</code> texts inside <code>cpgrams_clean.csv</code>).
+          </div>
+        </div>
+
+        <div class="figure-card">
+          <div class="figure-title">Source Input Proportion (Pre-Balancing)</div>
+          <svg viewBox="0 0 260 124" aria-label="Donut chart of real versus synthetic source complaints">
+            <circle cx="72" cy="60" r="40" fill="none" stroke="#C7D6D5" stroke-width="20" />
+            <!-- Circumference = 251.33; Real 22.63% = 56.88; Synthetic 77.37% = 194.45 -->
+            <circle cx="72" cy="60" r="40" fill="none" stroke="#C20114" stroke-width="20"
+                    stroke-dasharray="56.88 194.45" stroke-dashoffset="62.83" />
+            <circle cx="72" cy="60" r="26" fill="#FFFFFF" />
+            <text x="72" y="57" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1A1D1D">19,426</text>
+            <text x="72" y="68" text-anchor="middle" font-size="7.8" fill="#4A5252">source texts</text>
+
+            <rect x="132" y="30" width="9" height="9" fill="#C20114" />
+            <text x="145" y="38" font-size="9" font-weight="700" fill="#1A1D1D">Real CPGRAMS</text>
+            <text x="145" y="49" font-size="8.4" fill="#4A5252">4,396 (22.6%)</text>
+
+            <rect x="132" y="66" width="9" height="9" fill="#C7D6D5" stroke="#8FA3A2" stroke-width="0.7" />
+            <text x="145" y="74" font-size="9" font-weight="700" fill="#1A1D1D">Synthetic Corpus</text>
+            <text x="145" y="85" font-size="8.4" fill="#4A5252">15,030 (77.4%)</text>
+
+            <text x="130" y="116" text-anchor="middle" font-size="8" fill="#4A5252">Balanced table: 31,500 rows / 16,455 unique texts</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. LABEL HONESTY -->
+    <section id="sec-4">
+      <h2>4. Label Honesty</h2>
+      <p>
+        Before engineering features over these 31,500 rows, we audit label provenance so evaluation scores are interpreted honestly. While department labels reflect genuine category assignments, urgency and resolution targets are rule-based and synthetic respectively, meaning models trained on them learn those heuristics rather than human caseworker judgment.
+      </p>
+
+      <div class="split-grid-equal">
+        <div class="callout">
+          <strong>Label Provenance Audit:</strong><br />
+          &bull; <strong>Department:</strong> Direct from CPGRAMS source or synthetic subcategory (reliable target).<br />
+          &bull; <strong>Urgency:</strong> Keyword-rule assigned (Critical &rarr; High &rarr; Medium &rarr; Low) &mdash; <em>not human-judged</em>.<br />
+          &bull; <strong>Resolution:</strong> Seeded pseudo-random (30/40/30 Fast/Medium/Slow) &mdash; <em>not real outcomes</em>.
+        </div>
+
+        <div class="figure-card">
+          <div class="figure-title">Urgency Label Distribution (n = 31,500 rows)</div>
+          <svg viewBox="0 0 320 76" aria-label="Stacked bar chart of urgency label distribution">
+            <!-- Width 286 from x=17 to x=303 -->
+            <rect x="17" y="14" width="190.7" height="24" fill="#5E6E6D" />
+            <rect x="207.7" y="14" width="41.5" height="24" fill="#C20114" />
+            <rect x="249.2" y="14" width="33.7" height="24" fill="#C7D6D5" />
+            <rect x="282.9" y="14" width="20.1" height="24" fill="#E8EFEF" stroke="#9EB3B2" stroke-width="0.7" />
+
+            <text x="112" y="29" text-anchor="middle" font-size="9" font-weight="700" fill="#FFFFFF">66.7%</text>
+            <text x="228" y="29" text-anchor="middle" font-size="8.2" font-weight="700" fill="#FFFFFF">14.5%</text>
+            <text x="266" y="29" text-anchor="middle" font-size="7.8" font-weight="700" fill="#1A1D1D">11.8%</text>
+            <text x="293" y="10" text-anchor="middle" font-size="7.8" font-weight="700" fill="#1A1D1D">7.1%</text>
+
+            <rect x="17" y="48" width="8" height="8" fill="#5E6E6D" />
+            <text x="28" y="55" font-size="8.2" fill="#1A1D1D">High: 66.7% (20,998)</text>
+            <rect x="165" y="48" width="8" height="8" fill="#C20114" />
+            <text x="176" y="55" font-size="8.2" fill="#1A1D1D">Critical: 14.5% (4,563)</text>
+
+            <rect x="17" y="61" width="8" height="8" fill="#C7D6D5" stroke="#8FA3A2" stroke-width="0.6" />
+            <text x="28" y="68" font-size="8.2" fill="#1A1D1D">Medium: 11.8% (3,705)</text>
+            <rect x="165" y="61" width="8" height="8" fill="#E8EFEF" stroke="#8FA3A2" stroke-width="0.6" />
+            <text x="176" y="68" font-size="8.2" fill="#1A1D1D">Low: 7.1% (2,234)</text>
+          </svg>
+          <div class="footnote">
+            Post-480-civic CSV on disk: High 67.6% (21,285) | Critical 14.2% (4,477) | Medium 11.7% (3,687) | Low 6.5% (2,051).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. THREE FEATURE REPRESENTATIONS -->
+    <section id="sec-5">
+      <h2>5. Three Feature Representations</h2>
+      <p>
+        After NLP preprocessing (<code>nlp/preprocessing.py</code>: lowercasing, English-only stopword removal retaining Hinglish, spaCy lemmatization, POS tagging, and NER), <code>features/feature_engineering.py</code> builds three candidate feature representations. Scaling the 14 engineered numeric columns to <code>[0, 1]</code> via <code>MinMaxScaler</code> before sparse horizontal stacking prevents magnitude imbalance against TF-IDF weights.
+      </p>
+
+      <div class="table-wrapper" tabindex="0" role="region" aria-label="Three feature representations comparison">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature Set</th>
+              <th>Dimensions</th>
+              <th>Construction Details</th>
+              <th>Pipeline Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>BoW</strong></td>
+              <td>5,000 feat.</td>
+              <td><code>CountVectorizer(max_features=5000, ngram_range=(1,2), min_df=2)</code></td>
+              <td><span class="badge badge-exp">Standalone Experiment</span></td>
+            </tr>
+            <tr>
+              <td><strong>TF-IDF</strong></td>
+              <td>5,000 feat.</td>
+              <td><code>TfidfVectorizer(..., sublinear_tf=True, min_df=2)</code> on lemmatized text</td>
+              <td><span class="badge badge-prod">Prod &mdash; Department</span></td>
+            </tr>
+            <tr>
+              <td><strong>Combined</strong></td>
+              <td>5,014 feat.</td>
+              <td>5,000 TF-IDF + 14 engineered (5 POS + 4 NER flags + 5 urgency/style incl. TextBlob sentiment), <code>MinMaxScaler</code></td>
+              <td><span class="badge badge-prod">Prod &mdash; Urgency / Resolution</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="figure-card" style="margin-top: 4pt;">
+        <svg viewBox="0 0 640 62" aria-label="Diagram: TF-IDF plus 14 scaled numeric features via sparse hstack to Combined 5014">
+          <defs>
+            <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#C20114" />
+            </marker>
+          </defs>
+          <rect x="8" y="6" width="166" height="50" rx="3" fill="#EFF4F4" stroke="#7A9190" stroke-width="1.2" />
+          <text x="91" y="24" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1A1D1D">TF-IDF Matrix</text>
+          <text x="91" y="38" text-anchor="middle" font-size="8.6" fill="#4A5252">5,000 sparse cols [0, 1]</text>
+          <text x="91" y="49" text-anchor="middle" font-size="7.8" fill="#4A5252">sublinear TF, 1&ndash;2 n-grams</text>
+
+          <text x="191" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#C20114">+</text>
+
+          <rect x="208" y="6" width="186" height="50" rx="3" fill="#EFF4F4" stroke="#7A9190" stroke-width="1.2" />
+          <text x="301" y="23" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1A1D1D">14 Scaled Numeric Features</text>
+          <text x="301" y="36" text-anchor="middle" font-size="8.2" fill="#4A5252">5 POS + 4 NER + 5 Urgency/Sentiment</text>
+          <text x="301" y="48" text-anchor="middle" font-size="8.2" font-weight="700" fill="#C20114">MinMaxScaler &rarr; [0, 1]</text>
+
+          <line x1="398" y1="31" x2="466" y2="31" stroke="#C20114" stroke-width="1.7" marker-end="url(#arrow-red)" />
+          <text x="432" y="23" text-anchor="middle" font-size="8.4" font-weight="700" fill="#C20114">sparse hstack</text>
+          <text x="432" y="43" text-anchor="middle" font-size="7.8" fill="#4A5252">(scipy.sparse)</text>
+
+          <rect x="472" y="6" width="160" height="50" rx="3" fill="#FDF2F3" stroke="#C20114" stroke-width="1.5" />
+          <text x="552" y="24" text-anchor="middle" font-size="9.5" font-weight="700" fill="#C20114">Combined Matrix</text>
+          <text x="552" y="38" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1A1D1D">5,014 Features (CSR)</text>
+          <text x="552" y="49" text-anchor="middle" font-size="7.8" fill="#4A5252">Urgency &amp; Resolution Input</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 6. RFE - TESTED AND REJECTED -->
+    <section id="sec-6">
+      <h2>6. RFE &mdash; Tested and Rejected <span class="badge badge-exp">Experimental Only</span></h2>
+      <p>
+        Next, we tested whether Recursive Feature Elimination (RFE with a <code>LogisticRegression</code> estimator and 15% elimination step) could compress the 5,014-feature Combined matrix down to 500 columns without hurting routing accuracy. Benchmarks proved that aggressive pruning harmed linear classification across 97 classes, so RFE was retained strictly as a documented experiment and excluded from production deployment.
+      </p>
+
+      <div class="figure-card">
+        <svg viewBox="0 0 640 46" aria-label="Diagram of RFE reducing 5014 features to 500 features">
+          <defs>
+            <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#C20114" />
+            </marker>
+          </defs>
+          <rect x="30" y="5" width="150" height="36" rx="3" fill="#EFF4F4" stroke="#7A9190" stroke-width="1.1" />
+          <text x="105" y="20" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1A1D1D">Combined Matrix</text>
+          <text x="105" y="33" text-anchor="middle" font-size="8.4" fill="#4A5252">5,014 features</text>
+
+          <line x1="184" y1="23" x2="238" y2="23" stroke="#C20114" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-dash)" />
+
+          <rect x="244" y="5" width="174" height="36" rx="3" fill="#FFFFFF" stroke="#C20114" stroke-width="1.2" stroke-dasharray="4 3" />
+          <text x="331" y="20" text-anchor="middle" font-size="9.2" font-weight="700" fill="#C20114">RFE Feature Selection</text>
+          <text x="331" y="33" text-anchor="middle" font-size="8.2" fill="#4A5252">LogReg estimator &middot; 15% step</text>
+
+          <line x1="422" y1="23" x2="476" y2="23" stroke="#C20114" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-dash)" />
+
+          <rect x="482" y="5" width="128" height="36" rx="3" fill="#FDF2F3" stroke="#C20114" stroke-width="1.2" stroke-dasharray="4 3" />
+          <text x="546" y="20" text-anchor="middle" font-size="9.2" font-weight="700" fill="#C20114">Reduced Matrix</text>
+          <text x="546" y="33" text-anchor="middle" font-size="8.4" fill="#1A1D1D">500 features</text>
+        </svg>
+      </div>
+
+      <div class="callout-experimental">
+        <strong>Experimental only &mdash; NOT in the deployed Department model.</strong> Verified: <code>department_classifier</code> expects <code>5,000</code> features (<code>n_features_in_ == 5000</code>), matching full TF-IDF.
+      </div>
+    </section>
+
+    <!-- 7. RESULTS -->
+    <section id="sec-7">
+      <h2>7. Results: Feature &amp; Model Comparison</h2>
+      <p>
+        Evaluating all candidate feature pipelines on the standard stratified 80/20 split (<code>25,200</code> train / <code>6,300</code> test rows) demonstrates why full sparse vocabularies beat RFE reduction.
+      </p>
+
+      <div class="figure-card">
+        <div class="figure-title">Feature-Set Comparison &mdash; Standard 80/20 Split (n<sub>test</sub> = 6,300; NOT no-leak validation)</div>
+        <svg viewBox="0 0 640 132" aria-label="Bar chart of feature comparison accuracy on standard 80/20 split">
+          <!-- Axis x=186, 100% width = 290 (x=476) -->
+          <line x1="186" y1="10" x2="186" y2="108" stroke="#7A9190" stroke-width="1" />
+          <line x1="331" y1="10" x2="331" y2="108" stroke="#E2EAEA" stroke-width="1" stroke-dasharray="3 3" />
+          <line x1="476" y1="10" x2="476" y2="108" stroke="#E2EAEA" stroke-width="1" stroke-dasharray="3 3" />
+
+          <text x="186" y="120" text-anchor="middle" font-size="8" fill="#4A5252">0%</text>
+          <text x="331" y="120" text-anchor="middle" font-size="8" fill="#4A5252">50%</text>
+          <text x="476" y="120" text-anchor="middle" font-size="8" fill="#4A5252">100%</text>
+
+          <!-- BoW+LogReg 99.78% => 289.36 -->
+          <text x="180" y="25" text-anchor="end" font-size="9" font-weight="700" fill="#1A1D1D">BoW + LogReg</text>
+          <rect x="186" y="14" width="289.4" height="16" fill="#7D9493" />
+          <text x="483" y="25" font-size="8.8" font-weight="700" fill="#1A1D1D">99.78% (standard 80/20 split)</text>
+
+          <!-- TF-IDF+LogReg 98.70% => 286.23 -->
+          <text x="180" y="49" text-anchor="end" font-size="9" font-weight="700" fill="#C20114">TF-IDF + LogReg [Prod]</text>
+          <rect x="186" y="38" width="286.2" height="16" fill="#C20114" />
+          <text x="483" y="49" font-size="8.8" font-weight="700" fill="#C20114">98.70% (standard 80/20 split)</text>
+
+          <!-- Combined+RFE+RF 97.98% => 284.14 -->
+          <text x="180" y="73" text-anchor="end" font-size="9" font-weight="700" fill="#1A1D1D">Combined + RFE + RF-40</text>
+          <rect x="186" y="62" width="284.1" height="16" fill="#C7D6D5" stroke="#7A9190" stroke-width="0.8" />
+          <text x="483" y="73" font-size="8.8" font-weight="700" fill="#1A1D1D">97.98% (standard 80/20 split)</text>
+
+          <!-- Combined+RFE+LogReg 85.57% => 248.15 -->
+          <text x="180" y="97" text-anchor="end" font-size="9" font-weight="700" fill="#1A1D1D">Combined + RFE + LogReg</text>
+          <rect x="186" y="86" width="248.2" height="16" fill="#E3ACAC" stroke="#C20114" stroke-width="0.8" stroke-dasharray="3 2" />
+          <text x="441" y="97" font-size="8.8" font-weight="700" fill="#C20114">85.57% (standard 80/20 split)</text>
+        </svg>
+      </div>
+      <p style="margin-top: 3pt;">
+        <strong>Takeaway:</strong> Simpler representations won because RFE's ranking likely dropped rare-but-decisive words needed to separate 97 closely related ministries.
+      </p>
+    </section>
+
+    <!-- 8. WHAT WE DEPLOYED -->
+    <section id="sec-8">
+      <h2>8. What We Deployed <span class="badge badge-prod">Production Summary</span></h2>
+      <p>
+        Acting on these findings, <code>models/retrain_department.py</code> deploys Logistic Regression on the full 5,000-feature TF-IDF matrix and validates it on a leak-free unseen split (<code>n = 2,889</code>), while Urgency and Resolution retain the 5,014-feature Combined matrix where numeric cues carry signal.
+      </p>
+
+      <div class="table-wrapper" tabindex="0" role="region" aria-label="Deployed models and evaluation results">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Production Features</th>
+              <th>Algorithm</th>
+              <th>Verified Result &amp; Evaluation Setup</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Department</strong> (97 classes)</td>
+              <td>Full TF-IDF (5,000)</td>
+              <td><code>LogisticRegression</code></td>
+              <td><strong>99.07%</strong> / <strong>0.9905 F1</strong> (no-leak validation, <code>n = 2,889</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Urgency</strong> (4 classes)</td>
+              <td>Combined (5,014)</td>
+              <td><code>RandomForestClassifier</code> (30 trees)</td>
+              <td><strong>82.24%</strong> / <strong>0.7819 F1</strong> (standard 80/20 split, <code>n = 6,300</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Resolution</strong> (3 classes)</td>
+              <td>Combined (5,014)</td>
+              <td><code>LogisticRegression</code></td>
+              <td><strong>48.06%</strong> / <strong>0.4726 F1</strong> (standard 80/20 split, <code>n = 6,300</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 9. CONCLUSION -->
+    <section id="sec-9">
+      <h2>9. Conclusion</h2>
+      <p>
+        Simpler high-dimensional text representations (full TF-IDF and BoW) outperformed heavily engineered and RFE-reduced vectors across 97 civic departments, proving that preserving rare domain vocabulary matters more than aggressive compression. Meanwhile, the 5,014-feature Combined matrix serves Urgency and Resolution modeling where structural and sentiment signals genuinely help, while RFE stands as a rigorously tested hypothesis that was rejected on empirical evidence rather than skipped.
+      </p>
+    </section>
+
+    <!-- 10. REFERENCES -->
+    <section id="sec-10">
+      <h2>10. References</h2>
+      <ol class="ref-list">
+        <li>scikit-learn documentation (<code>CountVectorizer</code>, <code>TfidfVectorizer</code>, <code>MinMaxScaler</code>, <code>RFE</code>, <code>LogisticRegression</code>, <code>RandomForestClassifier</code>).</li>
+        <li>pandas documentation (CSV I/O, deduplication, stratified balancing).</li>
+        <li>NumPy documentation (array indexing and matrix operations).</li>
+        <li>SciPy documentation (<code>scipy.sparse.hstack</code> and CSR sparse matrices).</li>
+        <li>spaCy documentation (<code>en_core_web_sm</code> lemmatization, POS, NER).</li>
+        <li>NLTK documentation (<code>word_tokenize</code>, English stopwords, <code>PorterStemmer</code>).</li>
+        <li>TextBlob documentation (sentiment polarity scoring).</li>
+        <li>CPGRAMS &mdash; Centralized Public Grievance Redress and Monitoring System (<code>pgportal.gov.in</code>).</li>
+        <li>Salton, G., &amp; Buckley, C. (1988). "Term-weighting approaches in automatic text retrieval." <em>Information Processing &amp; Management</em>, 24(5), 513&ndash;523.</li>
+      </ol>
+    </section>
+
+    <footer class="page-footer">
+      <span>CIVIC VOICE &mdash; Feature Engineering &amp; Dataset Report</span>
+      <span>Verified against repository artifacts</span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -93,9 +93,9 @@ Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
 
 ## 🔢 Phase 3 — Feature Engineering
 - [x] `features/feature_engineering.py`
-- [x] Feature Set 1 — Bag of Words (`CountVectorizer`, `max_features=5000`, `ngram_range=(1,2)`) → **0.9965**
-- [x] Feature Set 2 — TF-IDF (`TfidfVectorizer`, `max_features=5000`, `sublinear_tf=True`) → **0.9875**
-- [x] Feature Set 3 — Combined + RFE (500 features):
+- [x] Feature Set 1 — Bag of Words (`CountVectorizer`, `max_features=5000`, `ngram_range=(1,2)`) → `0.9965` *(early Phase 3 run; latest standard 80/20 summary: `0.9978`)*
+- [x] Feature Set 2 — TF-IDF (`TfidfVectorizer`, `max_features=5000`, `sublinear_tf=True`) → `0.9875` *(early Phase 3 run; latest standard 80/20 summary: `0.9870`)*
+- [x] Feature Set 3 — Combined + RFE (500 features, comparison experiment only; production Department uses full TF-IDF):
   - [x] TF-IDF (5000) + POS distribution (5) + NER flags (4) + Urgency signals (5)
   - [x] `MinMaxScaler` scaling + `RFE` selection to top 500 features
   - [x] Batched SpaCy `_prewarm_cache()` optimization
@@ -105,13 +105,13 @@ Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
 
 ---
 
-## 🤖 Phase 4 — Model Training
+## 🤖 Phase 4 — Model Training *(Historical Milestone Log; current deployed specs are in `MODEL_DETAILS.md`)*
 - [x] `models/train_models.py` (31,500 rows, 80/20 stratified split: 25,200 train / 6,300 test)
-- [x] Department Classifier — `RandomForestClassifier` (`n_estimators=40, random_state=42`, `compress=3`, **11.96 MB**) → **0.9840 (98.40%)**
-- [x] Clean no-leak split verification (`models/retrain_department.py`, held-out natural-language `n=880` accuracy **0.9818**, unseen unique synthetic `n=2091` accuracy **0.9440**, combined `n=2971` accuracy **0.9552**)
-- [x] Urgency Classifier — `RandomForestClassifier` (`n_estimators=30, max_depth=10, min_samples_leaf=4, max_features="sqrt"`, `protocol=4`, **0.51 MB**) → **0.8340 (83.40%)**
-- [x] Resolution Classifier — `LogisticRegression(max_iter=1000)` → **0.4811 (48.11%)**
-- [x] Logged Stemming (`0.9849`) vs Lemmatization (`0.9856`) comparison & saved `models/training_summary.txt`
+- [x] Historical Phase 4 Department Classifier — `RandomForestClassifier` (`n_estimators=40, random_state=42`, `compress=3`, **11.96 MB**) → `0.9840` *(superseded by current full-TF-IDF `LogisticRegression`, `3.71 MB`, `0.9907` no-leak validation, `n = 2,889`)*
+- [x] Initial no-leak split verification (`models/retrain_department.py`, prior run `n=2971` accuracy `0.9552`; current 480-civic retrain scores `0.9907` / `0.9905 F1` on `n = 2,889`)
+- [x] Urgency Classifier — `RandomForestClassifier` (`n_estimators=30, max_depth=10, min_samples_leaf=4, max_features="sqrt"`, `protocol=4`, current `0.56 MB`, `0.8224` / `0.7819 F1` on standard 80/20 split; early Phase 4 run was `0.51 MB` / `0.8340`)
+- [x] Resolution Classifier — `LogisticRegression(max_iter=1000)` → current `0.4806` / `0.4726 F1` on standard 80/20 split *(early Phase 4 run was `0.4811`)*
+- [x] Logged Stemming vs Lemmatization comparison & saved `models/training_summary.txt` (current summary: `0.9817` vs `0.9798`)
 
 **Status:** ✅ Complete
 
@@ -173,7 +173,7 @@ Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
 ---
 
 ## 🚀 Phase 9 — Self-Hosted Deployment
-- [x] Kept compact model artifacts (`department_classifier.pkl` **11.96 MB**, `urgency_classifier.pkl` **0.51 MB**) and lazy-loaded SpaCy
+- [x] Kept compact model artifacts (currently `department_classifier.pkl` **3.71 MB** `LogisticRegression`, `urgency_classifier.pkl` **0.56 MB** `RF-30`; earlier `RF-40` was **11.96 MB**) and lazy-loaded SpaCy
 - [x] Added Docker Compose services for the React frontend and FastAPI backend, with SQLite persisted in a named volume
 - [x] Routed frontend API calls through same-origin `/api` using Nginx in the self-hosted setup and Vite during local development
 - [x] Documented the public-hosting attempts, outcomes, and current self-hosting decision in `docs/HOSTING_HISTORY.md`

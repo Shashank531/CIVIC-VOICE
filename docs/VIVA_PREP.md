@@ -21,18 +21,18 @@
 
 ### Q1. How do NLP and Feature Engineering work together instead of simple keyword lookup?
 - **NLP (`nlp/preprocessing.py`):** Cleans text, tokenizes with NLTK, preserves Hindi words during stopword removal, lemmatizes with SpaCy (`_get_nlp()`), runs POS tagging, extracts NER entities (`GPE`, `DATE`, `CARDINAL`, `ORG`, `PERSON`), and generates n-grams.
-- **Feature Engineering (`features/feature_engineering.py`):** Combines `5,000` TF-IDF unigrams/bigrams with `5` POS ratio features, `4` binary NER flags, and `5` TextBlob/punctuation urgency signals (scaled with `MinMaxScaler`), then uses **RFE** to select the **top `500`** discriminative features for department routing.
+- **Feature Engineering (`features/feature_engineering.py`):** Department routing uses the full `5,000`-feature sublinear TF-IDF matrix so rare local civic terms are preserved. Urgency and Resolution use the `5,014`-feature Combined matrix (`5,000` TF-IDF + `5` POS ratio features + `4` binary NER flags + `5` TextBlob/punctuation urgency signals, scaled with `MinMaxScaler`). `RFE` (`500` features) was tested as a comparison experiment only and is not deployed in production.
 
 ### Q2. Why compare Bag of Words vs. TF-IDF vs. Combined + RFE?
-- Measured on `25,200` train / `6,300` test (`models/training_summary.txt`, `LogisticRegression`):
-  - **Bag of Words (`5,000`):** `0.9965`
-  - **TF-IDF (`5,000`):** `0.9875`
-  - **Combined + RFE (`500`):** `0.8605` (LR) and **`0.9840`** (`RandomForestClassifier`, 40 trees) — reduces dimensionality 10x while incorporating syntactic POS, NER, and sentiment signals.
+- Measured on the standard `80/20` split (`25,200` train / `6,300` test, `models/training_summary.txt`, `LogisticRegression` baseline unless noted):
+  - **Bag of Words (`5,000`):** `0.9978`
+  - **TF-IDF (`5,000`):** `0.9870` (full-vocabulary input used by the deployed Department model)
+  - **Combined + RFE (`500`):** `0.8557` (`LogisticRegression`) and **`0.9798`** (`RandomForestClassifier`, 40 trees — historical comparison only, not deployed)
 
 ### Q3. Why did you choose Lemmatization over Stemming?
-- Both were benchmarked on the exact Combined + RFE feature set (`models/train_models.py`):
-  - **Stemming (`PorterStemmer`):** `0.9849`
-  - **Lemmatization (`SpaCy`):** **`0.9856`** (`+0.0006` higher accuracy), and produces real dictionary root words (`"accidents"` → `"accident"` rather than `"accid"`), keeping POS and NER tags accurate.
+- Both were benchmarked on the historical Combined + RFE `500` feature set (`RandomForestClassifier`, standard 80/20 split, `models/train_models.py`):
+  - **Stemming (`PorterStemmer`):** `0.9817`
+  - **Lemmatization (`SpaCy`):** `0.9798` (`0.0019` lower in that historical RFE run, but chosen for production because it produces real dictionary root words—e.g. `"accidents"` → `"accident"` rather than `"accid"`—keeping POS and NER tags accurate).
 
 ### Q4. How did you detect and fix data leakage in evaluation?
 - Initially, synthetic/augmented rows derived from the same base templates appeared in both train and test splits, inflating accuracy.
@@ -40,7 +40,7 @@
 - Current clean no-leak evaluation (`models/retrain_department.py`): **`0.9925`** on unseen natural-language `GRV` complaints (`n = 798`), **`0.9900`** on unseen unique synthetic (`n = 2,091`), and **`0.9907`** combined (`n = 2,889`). The separate live 97-class probe scores **`78/97 (80.41%)`**; 480 local-civic examples improve routing on municipal issue probes without a hardcoded department override.
 
 ### Q5. Why add a keyword override layer before the Urgency ML classifier?
-- Training labels had class imbalance (`High: 20,998` vs `Low: 2,234` vs `Critical: 4,563`), so rare real emergencies phrased differently (`"gas leak"`, `"died"`, `"hospital refusing emergency"`) risked being under-classified.
+- Training labels had class imbalance (`High: 21,285` vs `Critical: 4,477` vs `Medium: 3,687` vs `Low: 2,051` in current `data/cpgrams_clean.csv`; pre-480-civic snapshot was `20,998 / 4,563 / 3,705 / 2,234`), so rare real emergencies phrased differently (`"gas leak"`, `"died"`, `"hospital refusing emergency"`) risked being under-classified.
 - `_check_urgency_override()` in `api/main.py` checks `CRITICAL_URGENCY_KEYWORDS` (`Critical`, `0.99`) and `HIGH_URGENCY_KEYWORDS` (`High`, `0.85`) *before* `urgency_classifier.pkl`, returning `urgency_override: true/false` for full transparency.
 
 ### Q6. Why add Urban/Rural context detection to Policy Summarization?

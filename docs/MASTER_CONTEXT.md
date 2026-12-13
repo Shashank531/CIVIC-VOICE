@@ -12,9 +12,9 @@
 - See [HOSTING_HISTORY.md](./HOSTING_HISTORY.md) for the full list and outcome of the hosting attempts and evaluations.
 
 ## Core Outputs per Complaint
-1. **Department (`97` classes):** Predicted by `RandomForestClassifier` (`n_estimators=40`, `compress=3`, `11.96 MB`, `98.40%` 80/20 accuracy) over `500` RFE-selected Combined features.
-2. **Urgency (`Low` / `Medium` / `High` / `Critical`):** Hybrid rule + ML prediction — `CRITICAL_URGENCY_KEYWORDS` (`0.99`) and `HIGH_URGENCY_KEYWORDS` (`0.85`) checked first (`urgency_override: true/false`), else `RandomForestClassifier` (`n_estimators=30, max_depth=10`, `0.51 MB`, `83.40%` accuracy).
-3. **Resolution Timeline (`Fast` / `Medium` / `Slow`):** `LogisticRegression` (`48.11%`) mapped to `Expected in 3-7 days`, `8-30 days`, or `30+ days`.
+1. **Department (`97` classes):** Predicted by `LogisticRegression(max_iter=1000)` (`3.71 MB`) on the full `5,000`-feature TF-IDF vocabulary (`99.07%` accuracy / `0.9905` weighted F1 on clean no-leak validation, `n = 2,889`).
+2. **Urgency (`Low` / `Medium` / `High` / `Critical`):** Hybrid rule + ML prediction — `CRITICAL_URGENCY_KEYWORDS` (`0.99`) and `HIGH_URGENCY_KEYWORDS` (`0.85`) checked first (`urgency_override: true/false`), else `RandomForestClassifier` (`n_estimators=30, max_depth=10`, `0.56 MB`, `82.24%` accuracy / `0.7819` weighted F1 on standard 80/20 split, `n = 6,300`) over the `5,014`-feature Combined matrix.
+3. **Resolution Timeline (`Fast` / `Medium` / `Slow`):** `LogisticRegression(max_iter=1000)` (`0.12 MB`, `48.06%` accuracy / `0.4726` weighted F1 on standard 80/20 split, `n = 6,300`) over the `5,014`-feature Combined matrix, mapped to `Expected in 3-7 days`, `8-30 days`, or `30+ days`.
 4. **Policy Summary (`nlp/policy_summarizer.py`):** Urban/rural context detection (`detect_context()` → `URBAN_POLICY_VARIANTS` e.g. **AMRUT 2.0** vs **Jal Jeevan Mission**) + TF-IDF top-3 sentence extraction across all `97` `POLICY_DATA` entries.
 5. **Named Entities (`SpaCy NER`):** Locations (`GPE`), dates (`DATE`), and numeric mentions (`CARDINAL`).
 

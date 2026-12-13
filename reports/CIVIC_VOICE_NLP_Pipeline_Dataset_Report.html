@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIVIC VOICE — NLP Pipeline &amp; Dataset Report</title>
+  <style>
+    :root {
+      --primary: #C20114;
+      --primary-tint: #FDF2F3;
+      --secondary: #C7D6D5;
+      --secondary-tint: #EFF4F4;
+      --ink: #1A1D1D;
+      --muted: #4A5252;
+      --border: #C7D6D5;
+      --bg: #FFFFFF;
+      --rel-green: #1E7A46;
+      --rel-amber: #C97A00;
+      --rel-red: #C20114;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      font-family: "Times New Roman", Times, serif;
+    }
+
+    html, body, h1, h2, h3, h4, p, li, div, span,
+    table, thead, tbody, tr, th, td,
+    .callout, .ner-box, .ner-chip, .ner-tag, .footnote, .figure-title,
+    svg, svg text, svg tspan {
+      font-family: "Times New Roman", Times, serif;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 9mm 12mm 9mm 12mm;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 11pt;
+      line-height: 1.26;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .report-shell {
+      max-inline-size: 210mm;
+      margin-inline: auto;
+      padding: 9mm 11mm;
+      background: var(--bg);
+    }
+
+    @media print {
+      .report-shell {
+        max-inline-size: none;
+        padding: 0;
+        margin: 0;
+      }
+      .page-break {
+        break-before: page;
+      }
+    }
+
+    /* Header */
+    .report-header {
+      border-top: 3px solid var(--primary);
+      border-bottom: 1.5px solid var(--secondary);
+      padding-block: 3.5pt 4.5pt;
+      margin-block-end: 5.5pt;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8pt;
+      flex-wrap: wrap;
+    }
+
+    .report-kicker {
+      font-size: 8.2pt;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .report-meta {
+      font-size: 8.2pt;
+      color: var(--muted);
+    }
+
+    h1 {
+      margin: 1.5pt 0 2pt 0;
+      font-size: 14pt;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+
+    .subtitle-bar {
+      background: var(--secondary);
+      color: var(--ink);
+      padding: 2pt 6pt;
+      font-size: 8.9pt;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6pt;
+    }
+
+    /* Sections */
+    section {
+      margin-block-end: 6pt;
+      break-inside: avoid;
+    }
+
+    h2 {
+      margin: 0 0 2pt 0;
+      font-size: 13pt;
+      font-weight: 700;
+      color: var(--primary);
+      border-bottom: 1.5px solid var(--secondary);
+      padding-bottom: 1pt;
+      line-height: 1.14;
+      text-wrap: balance;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6pt;
+    }
+
+    p {
+      margin: 0 0 3pt 0;
+      text-align: justify;
+      text-wrap: pretty;
+    }
+
+    /* Grids */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.38fr 1fr;
+      gap: 8pt;
+      align-items: start;
+      margin-block-start: 2.5pt;
+    }
+
+    .split-grid-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8pt;
+      align-items: stretch;
+      margin-block-start: 2.5pt;
+    }
+
+    /* Tables */
+    .table-wrapper {
+      overflow-x: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.1pt;
+      line-height: 1.2;
+      background: #FFFFFF;
+    }
+
+    thead th {
+      background: var(--secondary);
+      color: var(--ink);
+      font-weight: 700;
+      text-align: left;
+      padding: 2.8pt 5pt;
+      border: 1px solid #9EB3B2;
+    }
+
+    tbody td, tbody th {
+      padding: 2.4pt 5pt;
+      border: 1px solid var(--border);
+      vertical-align: top;
+      text-align: left;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #FAFCFC;
+    }
+
+    code {
+      font-family: "Times New Roman", Times, serif;
+      font-weight: 700;
+      font-size: 9.1pt;
+      color: var(--ink);
+      background: var(--secondary-tint);
+      padding: 0 2pt;
+      border-radius: 1.5pt;
+    }
+
+    @media screen {
+      @container (width < 440px) {
+        .split-grid, .split-grid-equal {
+          grid-template-columns: 1fr;
+        }
+      }
+    }
+
+    /* Figures & Diagrams */
+    .figure-card {
+      border: 1px solid var(--secondary);
+      background: #FFFFFF;
+      padding: 3.5pt 6pt;
+      break-inside: avoid;
+    }
+
+    .figure-title {
+      font-size: 8.9pt;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 2pt;
+      text-align: center;
+    }
+
+    svg {
+      display: block;
+      max-inline-size: 100%;
+      height: auto;
+      font-family: "Times New Roman", Times, serif;
+    }
+
+    /* Callouts & Entity Chips */
+    .callout {
+      border-left: 3.5px solid var(--primary);
+      background: var(--primary-tint);
+      padding: 4pt 7pt;
+      font-size: 9.8pt;
+      line-height: 1.25;
+      break-inside: avoid;
+    }
+
+    .ner-box {
+      border: 1px solid var(--secondary);
+      border-left: 3.5px solid #5E6E6D;
+      background: var(--secondary-tint);
+      padding: 4.5pt 7pt;
+      font-size: 10pt;
+      line-height: 1.4;
+      break-inside: avoid;
+    }
+
+    .ner-chip {
+      display: inline-block;
+      border: 1px solid var(--primary);
+      background: #FFFFFF;
+      padding: 0.5pt 4pt;
+      border-radius: 2pt;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ner-tag {
+      font-size: 7.2pt;
+      font-weight: 700;
+      color: #FFFFFF;
+      background: var(--primary);
+      padding: 0 3pt;
+      margin-left: 2pt;
+      border-radius: 1.5pt;
+      vertical-align: middle;
+      text-transform: uppercase;
+    }
+
+    .footnote {
+      font-size: 7.9pt;
+      color: var(--muted);
+      line-height: 1.18;
+      margin-top: 2pt;
+    }
+
+    /* References */
+    ol.ref-list {
+      margin: 2pt 0 0 0;
+      padding-left: 14pt;
+      font-size: 9.2pt;
+      line-height: 1.24;
+      columns: 2;
+      column-gap: 14pt;
+    }
+
+    ol.ref-list li {
+      margin-bottom: 2pt;
+      break-inside: avoid;
+      text-wrap: pretty;
+    }
+
+    .page-footer {
+      margin-top: 5pt;
+      padding-top: 2.5pt;
+      border-top: 1px solid var(--secondary);
+      display: flex;
+      justify-content: space-between;
+      font-size: 8pt;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="report-shell">
+    <!-- HEADER -->
+    <header class="report-header">
+      <div class="header-top">
+        <span class="report-kicker">Technical Report &middot; Natural Language Processing &amp; Corpus Analysis</span>
+        <span class="report-meta">Civic Voice Grievance Intelligence System &middot; 97 Central Ministries</span>
+      </div>
+      <h1>CIVIC VOICE &mdash; NLP Pipeline &amp; Dataset Report</h1>
+      <div class="subtitle-bar">
+        <span>Text Preprocessing, Code-Mixed Hinglish Handling &amp; Honest Evaluation</span>
+        <span>Stack: NLTK &middot; spaCy (en_core_web_sm) &middot; scikit-learn &middot; TextBlob</span>
+      </div>
+    </header>
+
+    <!-- 1. WHY THIS EXISTS -->
+    <section id="sec-1">
+      <h2>1. Why This Exists</h2>
+      <p>
+        Manually reading and routing thousands of citizen complaints across dozens of public offices is slow, error-prone, and inconsistent under peak load. The challenge intensifies in Indian civic portals where citizens routinely blend Hindi and English (Hinglish) within the same sentence—writing phrasing a human officer grasps immediately, but raw software cannot parse without structured linguistic preprocessing.
+      </p>
+    </section>
+
+    <!-- 2. THE PROBLEM -->
+    <section id="sec-2">
+      <h2>2. The Problem</h2>
+      <p>
+        Before any downstream classifier can predict a ministry or urgency tier, messy complaint prose must be cleaned, normalized, and parsed into grammatical and named-entity signals. However, aggressive text scrubbing risks stripping out code-mixed vocabulary such as <em>kachra</em>, <em>bijli</em>, or <em>shikayat</em> that carries the core meaning of a citizen's grievance.
+      </p>
+    </section>
+
+    <!-- 3. DATASET -->
+    <section id="sec-3">
+      <h2>3. Dataset</h2>
+      <p>
+        To cover all 97 Central Ministries and Departments, the corpus merges real CPGRAMS complaints with synthetic grievances generated via <code>data/generate_synthetic.py</code> (including 480 varied local-civic examples). Balancing minority and majority departments yields 31,500 total rows from 16,455 unique texts—a duplication gap that requires deduplicating prior to train/test splitting.
+      </p>
+
+      <div class="split-grid">
+        <div>
+          <div class="table-wrapper" tabindex="0" role="region" aria-label="Dataset summary table">
+            <table>
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Contents</th>
+                  <th>Scale &amp; Coverage</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>data/cpgrams_raw.csv</code></td>
+                  <td>Real CPGRAMS grievances</td>
+                  <td>4,396 real; 12 core depts<sup>*</sup></td>
+                </tr>
+                <tr>
+                  <td><code>data/synthetic_complaints.csv</code></td>
+                  <td>Generated + 480 local-civic</td>
+                  <td>15,030 generated; 97 depts</td>
+                </tr>
+                <tr>
+                  <td><code>data/cpgrams_clean.csv</code></td>
+                  <td>Final balanced training table</td>
+                  <td>31,500 rows (16,455 unique); 97 depts</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="footnote">
+            <sup>*</sup>Pre-augmentation snapshot count from project docs; current on-disk <code>cpgrams_raw.csv</code> holds 3,110 rows (3,986 unique <code>GRV</code> texts inside <code>cpgrams_clean.csv</code>).
+          </div>
+        </div>
+
+        <div class="figure-card">
+          <div class="figure-title">Oversampling Duplication: Total vs. Unique Texts</div>
+          <svg viewBox="0 0 265 92" aria-label="Bar chart comparing 31,500 total rows versus 16,455 unique texts">
+            <!-- Horizontal bars from x=92, max width 140 => 31500 = 140 -->
+            <text x="86" y="29" text-anchor="end" font-size="8.6" font-weight="700" fill="#1A1D1D">Total Balanced</text>
+            <rect x="92" y="17" width="140" height="17" fill="#C20114" />
+            <text x="162" y="29" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF">31,500 rows</text>
+
+            <text x="86" y="57" text-anchor="end" font-size="8.6" font-weight="700" fill="#1A1D1D">Unique Texts</text>
+            <!-- 16455 / 31500 * 140 = 73.13 -->
+            <rect x="92" y="45" width="73.1" height="17" fill="#C7D6D5" stroke="#7A9190" stroke-width="0.8" />
+            <text x="171" y="57" font-size="8.5" font-weight="700" fill="#1A1D1D">16,455 (52.2%)</text>
+
+            <text x="132" y="82" text-anchor="middle" font-size="7.8" fill="#4A5252">15,045 rows are oversampled repeats (&lt;300 &rarr; 300 rule)</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. THE NLP PIPELINE -->
+    <section id="sec-4">
+      <h2>4. The NLP Pipeline</h2>
+      <p>
+        Every complaint passes through the six-stage preprocessing sequence implemented in <code>nlp/preprocessing.py</code>, which lazily caches spaCy's <code>en_core_web_sm</code> model and strips only English stopwords so Hinglish clues survive intact.
+      </p>
+
+      <div class="figure-card">
+        <svg viewBox="0 0 650 56" aria-label="6-step horizontal NLP pipeline timeline">
+          <defs>
+            <marker id="arr-nlp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#C20114" />
+            </marker>
+          </defs>
+          <!-- 6 boxes of width 92, gap 16 -->
+          <rect x="4" y="6" width="90" height="44" rx="3" fill="#EFF4F4" stroke="#7A9190" stroke-width="1" />
+          <text x="49" y="21" text-anchor="middle" font-size="8.5" font-weight="700" fill="#C20114">1. Clean</text>
+          <text x="49" y="33" text-anchor="middle" font-size="7.5" fill="#4A5252">Lowercase &amp;</text>
+          <text x="49" y="42" text-anchor="middle" font-size="7.5" fill="#4A5252">whitespace norm</text>
+          <line x1="95" y1="28" x2="110" y2="28" stroke="#C20114" stroke-width="1.4" marker-end="url(#arr-nlp)" />
+
+          <rect x="113" y="6" width="90" height="44" rx="3" fill="#EFF4F4" stroke="#7A9190" stroke-width="1" />
+          <text x="158" y="21" text-anchor="middle" font-size="8.5" font-weight="700" fill="#C20114">2. Tokenize</text>
+          <text x="158" y="33" text-anchor="middle" font-size="7.5" fill="#4A5252">NLTK</text>
+          <text x="158" y="42" text-anchor="middle" font-size="7.5" fill="#4A5252">word_tokenize</text>
+          <line x1="204" y1="28" x2="219" y2="28" stroke="#C20114" stroke-width="1.4" marker-end="url(#arr-nlp)" />
+
+          <rect x="222" y="6" width="98" height="44" rx="3" fill="#FDF2F3" stroke="#C20114" stroke-width="1.1" />
+          <text x="271" y="21" text-anchor="middle" font-size="8.3" font-weight="700" fill="#C20114">3. Stopwords</text>
+          <text x="271" y="33" text-anchor="middle" font-size="7.4" fill="#1A1D1D">English-only;</text>
+          <text x="271" y="42" text-anchor="middle" font-size="7.4" fill="#1A1D1D">Hinglish retained</text>
+          <line x1="321" y1="28" x2="336" y2="28" stroke="#C20114" stroke-width="1.4" marker-end="url(#arr-nlp)" />
+
+          <rect x="339" y="6" width="94" height="44" rx="3" fill="#FDF2F3" stroke="#C20114" stroke-width="1.1" />
+          <text x="386" y="21" text-anchor="middle" font-size="8.3" font-weight="700" fill="#C20114">4. Lemmatize</text>
+          <text x="386" y="33" text-anchor="middle" font-size="7.4" fill="#1A1D1D">spaCy root form</text>
+          <text x="386" y="42" text-anchor="middle" font-size="7.4" fill="#1A1D1D">(production)</text>
+          <line x1="434" y1="28" x2="449" y2="28" stroke="#C20114" stroke-width="1.4" marker-end="url(#arr-nlp)" />
+
+          <rect x="452" y="6" width="84" height="44" rx="3" fill="#EFF4F4" stroke="#7A9190" stroke-width="1" />
+          <text x="494" y="21" text-anchor="middle" font-size="8.5" font-weight="700" fill="#C20114">5. POS Tag</text>
+          <text x="494" y="33" text-anchor="middle" font-size="7.5" fill="#4A5252">NOUN / VERB /</text>
+          <text x="494" y="42" text-anchor="middle" font-size="7.5" fill="#4A5252">ADJ counts</text>
+          <line x1="537" y1="28" x2="552" y2="28" stroke="#C20114" stroke-width="1.4" marker-end="url(#arr-nlp)" />
+
+          <rect x="555" y="6" width="91" height="44" rx="3" fill="#EFF4F4" stroke="#7A9190" stroke-width="1" />
+          <text x="600" y="21" text-anchor="middle" font-size="8.5" font-weight="700" fill="#C20114">6. NER</text>
+          <text x="600" y="33" text-anchor="middle" font-size="7.5" fill="#4A5252">Location, Person,</text>
+          <text x="600" y="42" text-anchor="middle" font-size="7.5" fill="#4A5252">Org, Date</text>
+        </svg>
+      </div>
+
+      <div class="table-wrapper" style="margin-top: 3.5pt;" tabindex="0" role="region" aria-label="Worked preprocessing example">
+        <table>
+          <thead>
+            <tr>
+              <th>Pipeline Stage</th>
+              <th>Observed Output on Sample Complaint (verified via <code>preprocess()</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Raw Input</strong></td>
+              <td>"My street in Pune has no lights since 3 months and PWD is not responding!"</td>
+            </tr>
+            <tr>
+              <td><strong>Stopwords + Lemmatize</strong></td>
+              <td><code>street pune light since month pwd respond</code> (<em>lights&rarr;light, months&rarr;month, responding&rarr;respond</em>)</td>
+            </tr>
+            <tr>
+              <td><strong>POS &amp; NER Tags</strong></td>
+              <td>POS: <code>('street','NOUN'), ('has','VERB'), ('lights','NOUN')</code> &middot; NER: <code>org=['PWD'], date=['3 months']</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. HINGLISH: CAPABILITY AND LIMIT -->
+    <section id="sec-5">
+      <h2>5. Hinglish: Capability and Limit</h2>
+      <div class="callout">
+        <strong>Preserving non-English tokens is not full multilingual NLP.</strong> Because <code>STOPWORDS</code> only filters English function words, romanized Hindi terms (e.g., <em>bijli</em>, <em>paani</em>, <em>sadak</em>, <em>nahi</em>) pass straight to TF-IDF and help route local complaints. However, the underlying spaCy model (<code>en_core_web_sm</code>) is trained strictly on English, so lemmatization, POS tagging, and NER accuracy can degrade on Devanagari script or heavily code-mixed phrasing.
+      </div>
+    </section>
+
+    <!-- 6. NER IN ACTION -->
+    <section id="sec-6">
+      <h2>6. NER in Action</h2>
+      <p>
+        Named Entity Recognition extracts structured context flags (<code>has_location</code>, <code>has_person</code>, <code>has_org</code>, <code>has_date</code>) for downstream urgency modeling and UI entity display, though entity coverage depends on phrasing.
+      </p>
+      <div class="ner-box">
+        "Residents of <span class="ner-chip">Mumbai <span class="ner-tag">GPE / Location</span></span> filed a complaint with <span class="ner-chip">EPFO <span class="ner-tag">ORG</span></span> on <span class="ner-chip">15 January <span class="ner-tag">DATE</span></span> regarding water supply."
+        <div class="footnote">Verified with <code>en_core_web_sm</code> &mdash; <em>illustrative: results vary by wording</em> (for example, uncapitalized or Hinglish-embedded place names may be missed).</div>
+      </div>
+    </section>
+
+    <!-- 7. STEMMING VS LEMMATIZATION -->
+    <section id="sec-7">
+      <h2>7. Stemming vs. Lemmatization</h2>
+      <p>
+        We compared NLTK <code>PorterStemmer</code> against spaCy lemmatization inside the historical Combined + RFE + Random Forest pipeline (standard 80/20 split, <code>n<sub>test</sub> = 6,300</code>). Although Porter Stemming scored <code>0.19%</code> higher in that legacy setup, spaCy lemmatization was chosen for production because it preserves valid dictionary root words required for reliable POS/NER extraction.
+      </p>
+
+      <div class="figure-card">
+        <div class="figure-title">Historical Normalization Comparison &mdash; Combined + RFE + RF-40 (Standard 80/20 Split; NOT Current Production Accuracy)</div>
+        <svg viewBox="0 0 640 66" aria-label="Two-bar chart comparing Porter Stemming 98.17% vs spaCy Lemmatization 97.98%">
+          <line x1="175" y1="6" x2="175" y2="54" stroke="#7A9190" stroke-width="1" />
+          <!-- Width 310 = 100% -->
+          <text x="169" y="23" text-anchor="end" font-size="8.8" font-weight="700" fill="#1A1D1D">Porter Stemming (NLTK)</text>
+          <rect x="175" y="11" width="304.3" height="15" fill="#C7D6D5" stroke="#7A9190" stroke-width="0.8" />
+          <text x="486" y="22" font-size="8.6" font-weight="700" fill="#1A1D1D">98.17% (historical 80/20 RF-40)</text>
+
+          <text x="169" y="46" text-anchor="end" font-size="8.8" font-weight="700" fill="#C20114">spaCy Lemmatization [Prod]</text>
+          <rect x="175" y="34" width="303.7" height="15" fill="#C20114" />
+          <text x="486" y="45" font-size="8.6" font-weight="700" fill="#C20114">97.98% (historical 80/20 RF-40)</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 8. MODELS AND RESULTS -->
+    <section id="sec-8">
+      <h2>8. Models and Results</h2>
+      <p>
+        All three Civic Voice classifiers must be read alongside their exact evaluation setup and label reliability: Department routing was re-validated on a strict leak-free unseen split plus a live 97-department OOD probe, whereas Urgency and Resolution reflect the standard 80/20 split over rule-generated and seeded labels.
+      </p>
+
+      <div class="figure-card">
+        <div class="figure-title">Model Performance Color-Coded by Label &amp; Evaluation Reliability (Green = Reliable, Amber = Caveat, Red = Synthetic Ceiling)</div>
+        <svg viewBox="0 0 640 124" aria-label="Color-coded bar chart of Department, OOD Probe, Urgency, and Resolution accuracies">
+          <!-- Axis x=178, 100% width = 265 (x=443) -->
+          <line x1="178" y1="8" x2="178" y2="100" stroke="#7A9190" stroke-width="1" />
+          <line x1="310.5" y1="8" x2="310.5" y2="100" stroke="#E2EAEA" stroke-width="1" stroke-dasharray="3 3" />
+          <line x1="443" y1="8" x2="443" y2="100" stroke="#E2EAEA" stroke-width="1" stroke-dasharray="3 3" />
+
+          <text x="178" y="113" text-anchor="middle" font-size="7.8" fill="#4A5252">0%</text>
+          <text x="310.5" y="113" text-anchor="middle" font-size="7.8" fill="#4A5252">50%</text>
+          <text x="443" y="113" text-anchor="middle" font-size="7.8" fill="#4A5252">100%</text>
+
+          <!-- Dept No-Leak: 99.07% => 262.5 -->
+          <text x="172" y="23" text-anchor="end" font-size="8.8" font-weight="700" fill="#1E7A46">Department (TF-IDF + LR)</text>
+          <rect x="178" y="12" width="262.5" height="15" fill="#1E7A46" />
+          <text x="447" y="23" font-size="8.4" font-weight="700" fill="#1E7A46">99.07% / 0.9905 F1 (no-leak, n=2,889)</text>
+
+          <!-- Dept OOD Probe: 80.41% => 213.1 -->
+          <text x="172" y="45" text-anchor="end" font-size="8.8" font-weight="700" fill="#1E7A46">Department OOD Probe</text>
+          <rect x="178" y="34" width="213.1" height="15" fill="#4EA674" />
+          <text x="398" y="45" font-size="8.4" font-weight="700" fill="#1E7A46">80.41% (78/97 hand-crafted probes)</text>
+
+          <!-- Urgency: 82.24% => 217.9 -->
+          <text x="172" y="67" text-anchor="end" font-size="8.8" font-weight="700" fill="#B56C00">Urgency (Combined + RF-30)</text>
+          <rect x="178" y="56" width="217.9" height="15" fill="#D98B1C" />
+          <text x="403" y="67" font-size="8.4" font-weight="700" fill="#B56C00">82.24% / 0.7819 F1 (80/20 split, n=6,300)</text>
+
+          <!-- Resolution: 48.06% => 127.4 -->
+          <text x="172" y="89" text-anchor="end" font-size="8.8" font-weight="700" fill="#C20114">Resolution (Combined + LR)</text>
+          <rect x="178" y="78" width="127.4" height="15" fill="#C20114" />
+          <text x="312" y="89" font-size="8.4" font-weight="700" fill="#C20114">48.06% / 0.4726 F1 (80/20 split, n=6,300)</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 9. URGENCY CAVEAT -->
+    <div class="page-break"></div>
+    <section id="sec-9">
+      <h2>9. Urgency Caveat</h2>
+      <div class="split-grid-equal">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Per-class urgency metrics on 80/20 split">
+          <table>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Prec. (80/20)</th>
+                <th>Recall (80/20)</th>
+                <th>F1 (80/20)</th>
+                <th>Support</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Critical</strong></td>
+                <td>1.00</td>
+                <td>0.79</td>
+                <td>0.89</td>
+                <td>941</td>
+              </tr>
+              <tr>
+                <td><strong>High</strong></td>
+                <td>0.79</td>
+                <td>1.00</td>
+                <td>0.88</td>
+                <td>4,163</td>
+              </tr>
+              <tr>
+                <td><strong>Low</strong></td>
+                <td>0.88</td>
+                <td>0.42</td>
+                <td>0.57</td>
+                <td>446</td>
+              </tr>
+              <tr>
+                <td><strong>Medium</strong></td>
+                <td>0.96</td>
+                <td>0.12</td>
+                <td>0.22</td>
+                <td>750</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="figure-card">
+          <div class="figure-title">Precision vs. Recall by Urgency Class (80/20 split, n = 6,300)</div>
+          <svg viewBox="0 0 300 104" aria-label="Grouped bar chart showing Precision vs Recall across Critical, High, Low, and Medium urgency classes">
+            <!-- x=56, 1.00 = 165 (x=221) -->
+            <line x1="56" y1="6" x2="56" y2="82" stroke="#7A9190" stroke-width="1" />
+            <line x1="138.5" y1="6" x2="138.5" y2="82" stroke="#E2EAEA" stroke-width="1" stroke-dasharray="3 3" />
+            <line x1="221" y1="6" x2="221" y2="82" stroke="#E2EAEA" stroke-width="1" stroke-dasharray="3 3" />
+            <text x="56" y="92" text-anchor="middle" font-size="7.2" fill="#4A5252">0.0</text>
+            <text x="138.5" y="92" text-anchor="middle" font-size="7.2" fill="#4A5252">0.5</text>
+            <text x="221" y="92" text-anchor="middle" font-size="7.2" fill="#4A5252">1.0</text>
+
+            <!-- Critical: P=1.00 (165), R=0.79 (130.35) -->
+            <text x="51" y="17" text-anchor="end" font-size="8.2" font-weight="700" fill="#1A1D1D">Critical</text>
+            <rect x="56" y="8" width="165" height="6.5" fill="#7D9493" />
+            <rect x="56" y="15.5" width="130.4" height="6.5" fill="#C20114" />
+            <text x="228" y="18" font-size="7.5" fill="#1A1D1D">1.00 / 0.79</text>
+
+            <!-- High: P=0.79 (130.35), R=1.00 (165) -->
+            <text x="51" y="36" text-anchor="end" font-size="8.2" font-weight="700" fill="#1A1D1D">High</text>
+            <rect x="56" y="27" width="130.4" height="6.5" fill="#7D9493" />
+            <rect x="56" y="34.5" width="165" height="6.5" fill="#C20114" />
+            <text x="228" y="37" font-size="7.5" fill="#1A1D1D">0.79 / 1.00</text>
+
+            <!-- Low: P=0.88 (145.2), R=0.42 (69.3) -->
+            <text x="51" y="55" text-anchor="end" font-size="8.2" font-weight="700" fill="#1A1D1D">Low</text>
+            <rect x="56" y="46" width="145.2" height="6.5" fill="#7D9493" />
+            <rect x="56" y="53.5" width="69.3" height="6.5" fill="#C20114" />
+            <text x="228" y="56" font-size="7.5" fill="#1A1D1D">0.88 / 0.42</text>
+
+            <!-- Medium: P=0.96 (158.4), R=0.12 (19.8) -->
+            <text x="51" y="74" text-anchor="end" font-size="8.2" font-weight="700" fill="#C20114">Medium</text>
+            <rect x="56" y="65" width="158.4" height="6.5" fill="#7D9493" />
+            <rect x="56" y="72.5" width="19.8" height="6.5" fill="#C20114" />
+            <text x="228" y="75" font-size="7.5" font-weight="700" fill="#C20114">0.96 / 0.12</text>
+
+            <!-- Legend -->
+            <rect x="176" y="95" width="7" height="7" fill="#7D9493" />
+            <text x="186" y="101" font-size="7.2" fill="#1A1D1D">Precision</text>
+            <rect x="232" y="95" width="7" height="7" fill="#C20114" />
+            <text x="242" y="101" font-size="7.2" fill="#C20114">Recall</text>
+          </svg>
+        </div>
+      </div>
+      <div class="footnote">
+        <strong>Caveat:</strong> Headline <code>82.24%</code> accuracy (standard 80/20 split) hides weak <code>Medium</code> (<code>0.12</code> recall) and <code>Low</code> (<code>0.42</code> recall) performance caused by <code>High</code>-class dominance; in production, a deterministic keyword override list (<code>_check_urgency_override</code> in <code>api/main.py</code>) catches explicit <code>Critical</code> and <code>High</code> emergencies before the ML model even runs.
+      </div>
+    </section>
+
+    <!-- 10. RESOLUTION CAVEAT -->
+    <section id="sec-10">
+      <h2>10. Resolution Caveat</h2>
+      <p>
+        The Resolution classifier's <code>48.06%</code> accuracy / <code>0.4726</code> weighted F1 (standard 80/20 split, <code>n = 6,300</code>) reflects a genuinely intractable prediction problem rather than a modeling oversight. Real turnaround time depends on external factors absent from complaint text—such as departmental backlog, field-inspection requirements, and budget approvals—and our training labels were seeded in a <code>30/40/30</code> pseudo-random split rather than observed from closed cases.
+      </p>
+    </section>
+
+    <!-- 11. CONCLUSION -->
+    <section id="sec-11">
+      <h2>11. Conclusion</h2>
+      <p>
+        Civic Voice achieves strong, leak-free Department routing (<code>99.07%</code> on <code>n = 2,889</code> unseen tests and <code>80.41%</code> on 97 hand-crafted OOD probes) by pairing Hinglish-preserving preprocessing with full-vocabulary TF-IDF. Just as importantly, transparently exposing class imbalance in Urgency and synthetic ceilings in Resolution demonstrates that disciplined NLP preprocessing and honest evaluation matter far more than chasing an inflated headline score.
+      </p>
+    </section>
+
+    <!-- 12. REFERENCES -->
+    <section id="sec-12">
+      <h2>12. References</h2>
+      <ol class="ref-list">
+        <li>Bird, S., Klein, E., &amp; Loper, E. (2009). <em>NLTK Documentation</em> (<code>word_tokenize</code>, English stopwords, <code>PorterStemmer</code>).</li>
+        <li>Honnibal, M., &amp; Montani, I. (2017). <em>spaCy Industrial-Strength NLP</em> (<code>en_core_web_sm</code> lemmatization, POS, NER).</li>
+        <li>Pedregosa, F., et al. (2011). <em>scikit-learn</em> (<code>TfidfVectorizer</code>, <code>LogisticRegression</code>, <code>RandomForestClassifier</code>).</li>
+        <li>Loria, S. (2018). <em>TextBlob Documentation</em> (sentiment polarity scoring for urgency signals).</li>
+        <li>DARPG, Government of India. <em>CPGRAMS &mdash; Centralized Public Grievance Redress and Monitoring System</em> (<code>pgportal.gov.in</code>).</li>
+      </ol>
+    </section>
+
+    <footer class="page-footer">
+      <span>CIVIC VOICE &mdash; NLP Pipeline &amp; Dataset Report</span>
+      <span>Verified against codebase &amp; evaluation logs</span>
+    </footer>
+  </main>
+</body>
+</html>
