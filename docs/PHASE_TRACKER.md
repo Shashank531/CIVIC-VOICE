@@ -33,10 +33,10 @@ Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
 ├── features/
 │   └── feature_engineering.py       ← BoW, TF-IDF, POS, NER, Urgency signals, MinMax, RFE (500)
 ├── models/
-│   ├── train_models.py              ← Full training pipeline (40-tree compressed RF + 30-tree depth-10 Urgency)
+│   ├── train_models.py              ← Full training pipeline (TF-IDF Dept LR + 30-tree depth-10 Urgency + Resolution LR)
 │   ├── retrain_department.py        ← Clean no-leak split verification script
 │   ├── training_summary.txt
-│   └── *.pkl                        ← 7 serialized models/vectorizers (~13.5 MB total)
+│   └── *.pkl                        ← 7 serialized models/vectorizers (~5.17 MB total)
 ├── data/
 │   ├── cpgrams_clean.csv            ← 31,500 rows across 97 departments
 │   ├── synthetic_complaints.csv     ← Synthetic template dataset

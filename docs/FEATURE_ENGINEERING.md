@@ -27,7 +27,7 @@ Transform preprocessed text and linguistic metadata into numerical matrices for 
 
 ---
 
-## Feature Set Comparison Study (`models/training_summary.txt`)
+## Feature Set Comparison Study (`models/training_summary.txt`, standard stratified 80/20 split, `n_test = 6,300`)
 
 | Feature Set | Train Shape | Department Accuracy (`LogisticRegression`) | Department Accuracy (`RandomForestClassifier`, 40 trees) | Notes |
 |-------------|-------------|--------------------------------------------|----------------------------------------------------------|-------|

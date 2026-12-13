@@ -129,7 +129,7 @@ View personal stats, urgency breakdown bars, top routed ministries, edit your pr
 | ![Departments Directory](screenshots/14-departments-page.png) | ![About Page](screenshots/15-about-page.png) |
 
 ### 6. Interactive 3D & Data Visualization Suite (`/analytics`)
-Explore interactive Three.js 3D bar columns (`Model Accuracy`, `NLP Techniques`, `Real-World & 500-Audit`) with floating live `%` & model labels, hoverable SVG donut charts (`Urgency`, `Resolution`, `Corpus Origin` / `Train/Test Split` / `500-Query Audit`), feature-engineering comparisons, urgency per-class metrics, and the final 500-statement API scorecard (`432/500` · `96.80%` unseen GRV · `0` crashes).
+Explore interactive Three.js 3D bar columns (`Model Accuracy`, `Feature Ablation`, `No-Leak & 149-Audit`) with floating live `%` & model labels, hoverable SVG donut charts (`Urgency`, `Resolution`, `Corpus Origin` / `80/20 Split` / `149-Case Audit`), feature-engineering comparisons, urgency per-class metrics, and the live 149-case API scorecard (`99.07%` no-leak · `78/97` OOD · `0` crashes).
 
 | Analytics 3D Benchmark Stage (Light) | Analytics Full Charts & Metrics (Dark) |
 | :---: | :---: |
