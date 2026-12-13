@@ -9,7 +9,9 @@ __pycache__/
 *.pyc
 *.tsbuildinfo
 .env
+.env.*
 requirements_check.txt
+*.db
 data/*.db
 data/*.csv
 data/policies/*.txt
