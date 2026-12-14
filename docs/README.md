@@ -22,6 +22,7 @@ An end-to-end NLP & Machine Learning web application where citizens submit griev
 ├── data/          # CPGRAMS + synthetic datasets, SQLite schema/DB & synced CSVs
 ├── tests/         # 149-case end-to-end API pipeline test suite
 ├── docs/          # Technical documentation & PHASE_TRACKER.md
+├── reports/       # Capstone HTML & Times New Roman PDF reports
 └── src/           # React + Vite + Three.js frontend application
 ```
 
@@ -37,3 +38,4 @@ An end-to-end NLP & Machine Learning web application where citizens submit griev
 - [API_DOCS.md](./API_DOCS.md)
 - [VIVA_PREP.md](./VIVA_PREP.md)
 - [MASTER_CONTEXT.md](./MASTER_CONTEXT.md)
+- [STUDENT_PROJECT_GUIDE.md](./STUDENT_PROJECT_GUIDE.md) — complete end-to-end student & reviewer handbook

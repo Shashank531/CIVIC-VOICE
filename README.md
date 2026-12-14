@@ -272,5 +272,6 @@ These benchmark results were measured with the previous RF-40 department model a
 
 ## Documentation
 
-See full project docs in [`docs/`](docs/README.md):
-- [docs/HOSTING_HISTORY.md](docs/HOSTING_HISTORY.md) · [docs/PHASE_TRACKER.md](docs/PHASE_TRACKER.md) · [docs/VIVA_PREP.md](docs/VIVA_PREP.md) · [docs/SETUP.md](docs/SETUP.md) · [docs/API_DOCS.md](docs/API_DOCS.md) · [docs/MODEL_DETAILS.md](docs/MODEL_DETAILS.md) · [docs/FEATURE_ENGINEERING.md](docs/FEATURE_ENGINEERING.md) · [docs/DATASET.md](docs/DATASET.md) · [docs/NLP_PIPELINE.md](docs/NLP_PIPELINE.md)
+See full project docs in [`docs/`](docs/README.md) and printable Capstone reports in `reports/`:
+- [docs/STUDENT_PROJECT_GUIDE.md](docs/STUDENT_PROJECT_GUIDE.md) · [docs/HOSTING_HISTORY.md](docs/HOSTING_HISTORY.md) · [docs/PHASE_TRACKER.md](docs/PHASE_TRACKER.md) · [docs/VIVA_PREP.md](docs/VIVA_PREP.md) · [docs/SETUP.md](docs/SETUP.md) · [docs/API_DOCS.md](docs/API_DOCS.md) · [docs/MODEL_DETAILS.md](docs/MODEL_DETAILS.md) · [docs/FEATURE_ENGINEERING.md](docs/FEATURE_ENGINEERING.md) · [docs/DATASET.md](docs/DATASET.md) · [docs/NLP_PIPELINE.md](docs/NLP_PIPELINE.md)
+- Capstone PDF & HTML reports: [`reports/CIVIC_VOICE_Feature_Engineering_Dataset_Report.pdf`](reports/CIVIC_VOICE_Feature_Engineering_Dataset_Report.pdf) · [`reports/CIVIC_VOICE_NLP_Pipeline_Dataset_Report.pdf`](reports/CIVIC_VOICE_NLP_Pipeline_Dataset_Report.pdf) · [`reports/CIVIC_VOICE_Complete_Project_Report.pdf`](reports/CIVIC_VOICE_Complete_Project_Report.pdf)

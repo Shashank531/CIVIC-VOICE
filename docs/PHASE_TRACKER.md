@@ -8,7 +8,7 @@ Current deployment status and the record of Vercel, tunnel, Render, Oracle, and 
 
 ## 📌 Important Context
 - **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS + Framer Motion + GSAP + Lenis + Three.js (`src/` in repo root)
-- **Pages (`src/pages/`):** `/`, `/sign-in` (`SignInPage`), `/file` (`FileComplaintPage`), `/results` (`ResultsPage`), `/dashboard` (`DashboardPage`), `/departments` (`DepartmentsPage`), `/about` (`AboutPage`)
+- **Pages (`src/pages/`):** `/`, `/sign-in` (`SignInPage`), `/file` (`FileComplaintPage`), `/results` (`ResultsPage`), `/dashboard` (`DashboardPage`), `/departments` (`DepartmentsPage`), `/analytics` (`AnalyticsPage`), `/about` (`AboutPage`)
 - **Backend (`api/`):** FastAPI (`api/main.py`) + SQLite persistence & CSV auto-sync (`api/database.py`)
 - **ML & NLP:** `nlp/preprocessing.py` (lazy-cached SpaCy `en_core_web_sm` + NLTK), `nlp/policy_summarizer.py` (97 departments + urban/rural context variants), `features/feature_engineering.py`, `models/train_models.py`, `models/retrain_department.py`
 - **Database:** `data/civic_voice.db` (`users`, `complaints`, `complaint_feedback`) auto-mirrored to `data/users.csv`, `data/user_complaints.csv`, `data/feedback.csv`
@@ -17,11 +17,11 @@ Current deployment status and the record of Vercel, tunnel, Render, Oracle, and 
 
 ## Final Folder Structure
 ```text
-Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
+Civic Voice - Final - Capstone Project/  (GitHub: Shashank531/CIVIC-VOICE)
 ├── src/                             ← React + Vite + Three.js frontend
 │   ├── components/                  ← Hero, Story, AnswerSlip, TryIt, Departments, Audio, Three.js
 │   ├── context/                     ← AuthContext (Citizen Code), ThemeContext
-│   ├── pages/                       ← SignIn, FileComplaint, Results, Dashboard, Departments, About
+│   ├── pages/                       ← SignIn, FileComplaint, Results, Dashboard, Departments, Analytics, About
 │   ├── lib/api.ts                   ← Uses same-origin /api by default
 │   └── data/departments.ts
 ├── api/                             ← FastAPI backend & SQLite database layer
@@ -48,6 +48,7 @@ Civic Voice Template Web - anti -2/  (GitHub: Shashank531/CIVIC-VOICE)
 │   ├── test_pipeline.py             ← 149-complaint 7-category end-to-end test suite
 │   └── test_results.txt
 ├── docs/                            ← Complete technical & viva documentation
+├── reports/                         ← Capstone HTML & Times New Roman PDF reports (4 / 4 / 5 pages)
 ├── Dockerfile / Dockerfile.web      ← Backend and frontend container build specs
 ├── compose.yaml / nginx.conf        ← Self-hosted frontend/API routing and persistent data
 └── requirements.txt
